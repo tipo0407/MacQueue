@@ -1,1 +1,1 @@
-7868a23fcbed8aedf10ee54eb2c9187fde74d77bc6731c95bc2d9ef1c6bf7d01  MacQueue-1.9-Beta.pkg
+c3f727f7a1e8f45ba176b8020a43c4c095a401c474b2bcf35ff771d0530479af  MacQueue-2.0-Beta.pkg
