@@ -1,16 +1,16 @@
 # MacQueue
 
-Keep heavy local builds in order across Claude Code, Codex and Antigravity. See what’s waiting and how long it has waited. When CPU and memory recover, eligible calls continue in their original sessions.
+See which Claude Code, Codex and Antigravity calls have matching local processes. Queue heavy builds when Mac resources run low. See what’s waiting and how long it has waited. When CPU and memory recover, eligible calls continue in their original sessions.
 
-[**Download MacQueue 1.9 Beta for macOS**](https://github.com/tipo0407/MacQueue/raw/ca9f0730a3cac7e43ba8879d36553427ac456789/downloads/MacQueue-1.9-Beta.pkg)　·　[SHA-256](SHA256SUMS.txt)　·　[中文升级说明](#中文升级说明)
+[**Download MacQueue 2.0 Beta for macOS**](https://github.com/tipo0407/MacQueue/raw/710554d9935fafdaee4e3500a77ab3a8959c2165/downloads/MacQueue-2.0-Beta.pkg)　·　[SHA-256](SHA256SUMS.txt)　·　[中文升级说明](#中文升级说明)
 
 macOS 13+ · Apple silicon and Intel · English by default · 简体中文
 
 > This beta has an ad hoc app signature. The installer has no Developer ID signature or Apple notarization. macOS may block it. Verify the source and review [Apple’s guidance](https://support.apple.com/102445).
 
-<img src="preview.png" width="360" alt="MacQueue 1.9 high memory alert using example readings.">
+<img src="preview.png" width="360" alt="MacQueue 2.0 menu with app connection indicators.">
 
-*Menu preview uses illustrative values.*
+*Example menu. Open Tasks &amp; resources for the connection checks.*
 
 ## Install or upgrade
 
@@ -20,9 +20,19 @@ macOS 13+ · Apple silicon and Intel · English by default · 简体中文
 4. **Codex** · An existing connection keeps its original eight-minute wait to preserve the approved hook. When idle, choose **MQ → Settings → Extend Codex**. Review the changed hook in **Codex Settings → Hooks**, then start a new conversation. New installs can go straight to the hook review.
 5. Open **7-day report** to check how many requests waited eight minutes or longer, how many resumed, and what was limiting the Mac at timeout. The latest reports include a breakdown by client. Older versions lack reason counters.
 
-## What changed in 1.9
+## Tasks and connection checks in 2.0
 
-Open **MQ → Resources → Inside apps → Antigravity**. This update adds three checks.
+Open **MQ → Tasks & resources → Tasks**. For each client, turn on scheduling, the app switch and local recording. Start a new conversation on this Mac and ask it to calculate 2 + 2 with local Python. Approve only the action you intended. A request answered entirely by the model will not run a hook.
+
+- **Half circle** means configured. **Filled circle** means a pair of tool callbacks was observed in the last 15 minutes. A return can include an error. A recent pair does not guarantee that every session is connected.
+- **Client** indicates a recognized local runtime. **Desktop** also requires the matching desktop app in the observed parent chain. Check the client's settings if you see only one callback. Old evidence ages out. A new MacQueue launch requires fresh evidence.
+- **A** identifies an agent or session, **T** one tool call. Select a row for its local session suffix when available, last signal and current process IDs. The app can identify a Python script by its basename, or show a category such as inline Python, tests or build. Python, Node and other supported workers count toward their inferred task's CPU and memory. A dash means no sample.
+- Process attribution is an estimate. A unique compatible worker must appear under the same client within 15 seconds of release and before the recorded return. Descendants can outlive a tool return. Older, shared or overlapping work can remain unresolved. Very short commands may escape sampling. A match never authorizes termination.
+- **Private sync** adds numeric aliases, categories, callback status, sampled peaks and unresolved Antigravity Python memory. Each five-minute window retains up to six task summaries. Task aliases are scoped to the source Mac. Script names, session suffixes and process IDs stay local. Local recording uses a bounded cache of recent callbacks. A session suffix is the last eight characters of a recognized UUID. No transcript access is required.
+
+## Antigravity health and restart checks
+
+Open **MQ → Tasks & resources → Inside apps → Antigravity**. Review these three signals.
 
 - **High memory** flags a single process that stays at or above one quarter of physical RAM for five continuous minutes. The threshold ranges from 2 to 8 GiB. At 16 GiB it is 4 GiB. This check also catches flat, high usage. The separate ten-minute growth detector is unchanged. Neither alert proves a leak.
 - **Session activity** uses [native Antigravity hooks](https://antigravity.google/docs/hooks/). Standard, enabled integrations are backed up before adding SessionStart, PreInvocation and Stop. Save work and reopen Antigravity to load the hooks. MacQueue observes session events only while scheduling is on. Missing evidence stays unconfirmed. A command finishing or an empty queue cannot establish that background work is done.
@@ -32,7 +42,7 @@ Keep MacQueue running. A manual quit and relaunch within five minutes also suppo
 
 ## Process roles and growth alerts
 
-Choose **MQ → Resources → Inside apps** and select Antigravity, Codex or Claude. Sort by memory, CPU or ten-minute change. Select a process for its local name, PID and parent. Roles are inferred from the executable name, app association and process tree. Several workers can share a role. Some helpers cannot be identified more narrowly.
+Choose **MQ → Tasks & resources → Inside apps** and select Antigravity, Codex or Claude. Sort by memory, CPU or ten-minute change. Select a process for its local name, PID and parent. Roles are inferred from the executable name, app association and process tree. Several workers can share a role. Some helpers cannot be identified more narrowly.
 
 - **Footprint and RSS** measure different things. Footprint includes compressed memory and can exceed RAM. RSS can count shared pages more than once.
 - **Low activity** requires five minutes of very low CPU, unchanged disk counters and stable memory. Waiting for a network response can look idle. Use **Show app** to review open work before closing unused sessions.
@@ -52,7 +62,7 @@ In **7-day report**, compare category averages and peaks with their values durin
 - MacQueue now recognizes more Node build scripts, package-manager development servers, Python HTTP servers, and Docker or Podman launches. Recognized service launches go through the gate, then stagger subsequent work for eight seconds. A running service does not reserve a permanent build slot. Classification is heuristic.
 
 - Lightweight operations usually pass through. Supported heavy commands, such as builds or test suites, wait at the client's pre-tool hook. MacQueue holds the original request. It never saves commands for later execution or silently replays cancelled jobs.
-- A standard 1.9 request can wait up to **four hours**. Its client hook is configured for four hours and two minutes to leave a response margin. Earlier client limits still apply. Keep the session and MacQueue open. A timeout, restart, disconnection or cancellation can end a request. Expired calls from prior versions cannot be recovered.
+- A standard 2.0 request can wait up to **four hours**. Its client hook is configured for four hours and two minutes to leave a response margin. Earlier client limits still apply. Keep the session and MacQueue open. A timeout, restart, disconnection or cancellation can end a request. Expired calls from prior versions cannot be recovered.
 - No new heavy work starts through the managed queue during warning or critical memory pressure. Allow about 15 seconds of normal pressure. Sustained CPU saturation also holds work. CPU recovery takes eight seconds at or below 75%. Long-waiting builds resume in arrival order, one at a time. A fresh warning pauses further releases. Missing completion signals can occupy a slot for up to 30 minutes.
 - Auto starts with one heavy slot and can allow two after stable solo samples and budget checks. Additional light-agent capacity is an estimate. MacQueue does not cap RAM, automatically terminate processes, wake an app suspended by macOS or control remote inference. Use only one scheduler per hook.
 - Turning scheduling off or quitting hands waiting calls back to their clients. Check the queue before making changes.
@@ -65,9 +75,16 @@ This public repository distributes installers and documentation. To uninstall, l
 
 ## 中文升级说明
 
-[下载 MacQueue 1.9 Beta 安装包](https://github.com/tipo0407/MacQueue/raw/ca9f0730a3cac7e43ba8879d36553427ac456789/downloads/MacQueue-1.9-Beta.pkg)。等旧队列清空并退出 MacQueue，使用同一账户安装。请保留本机数据与原有密钥。通过 Spotlight 打开 MacQueue，点击菜单栏 **MQ → 中文**。
+[下载 MacQueue 2.0 Beta 安装包](https://github.com/tipo0407/MacQueue/raw/710554d9935fafdaee4e3500a77ab3a8959c2165/downloads/MacQueue-2.0-Beta.pkg)。等旧队列清空并退出 MacQueue，使用同一账户安装。请保留本机数据与原有密钥。通过 Spotlight 打开 MacQueue，点击菜单栏 **MQ → 中文**。
 
-打开 **MQ → 资源分析 → 应用内部 → Antigravity**。旧版标准接入会先备份，再添加会话开始、模型调用前和停止事件。请保存工作并重新打开 Antigravity 以加载新配置。
+打开 **MQ → 任务与资源 → 任务**。检查调度、各应用的接入开关和本机记录。分别在三个应用的新会话中，让它在本机用 Python 计算 2 + 2。仅让模型口算不会触发工具回调。
+
+- 半圆表示已配置，实心圆表示最近 15 分钟内收到同一调用的前后回调。客户端和桌面端会分别标记。回传可能包含错误。重启 MacQueue 后需重新观察真实调用。
+- A 是助手或会话编号，T 是单次工具调用编号。点一行可看会话尾号、主会话分组和当前进程号。本机可以显示符合条件的 Python 脚本文件名。内联代码只显示任务类别。
+- 归属依据为同一客户端进程树、任务类型和放行后 15 秒内的启动时间。有多个候选会保留未知，旧进程和短任务可能无法匹配。不能凭推断结束进程。
+- 私有同步增加数字别名、类别、接入证据与资源峰值。每五分钟最多保留六项任务摘要。脚本名、会话尾号、命令、聊天内容和进程号不会进入报告。
+
+打开 **MQ → 任务与资源 → 应用内部 → Antigravity**。旧版标准接入会先备份，再添加会话开始、模型调用前和停止事件。请保存工作并重新打开 Antigravity 以加载新配置。
 
 - 三款应用的单进程足迹连续 5 分钟达到物理内存的四分之一会提醒。阈值最低 2 GiB、最高 8 GiB。10 分钟持续增长预警仍保留。这两项都不能确诊泄漏。
 - 开启调度后，只有观察到的会话全部明确报告空闲、最后一次事件距今 30 秒至 15 分钟且 Antigravity 没有受管任务排队或运行，才可申请重启。缺失或无法验证的信号保持未确认。
@@ -79,11 +96,11 @@ This public repository distributes installers and documentation. To uninstall, l
 - 连续 5 分钟低 CPU、磁盘计数不变且足迹稳定会标为低活动。**MQ !** 表示观察到持续增长，需检查是否属于正常任务或缓存。建议连续观察至少 10 分钟。进程身份或采样连续性改变会重新计时。
 - 低活动不能证明任务已结束。应用内进程保持保护，可点 **切回应用** 确认工作状态。跨设备查看新增角色统计时，两台 Mac 都应升级。
 - **资源分析** 可按内存或 CPU 查看进程组和各进程。助手拉起的 Node、Python 和编译工具单独归类。* 包含 RSS 估算，↑ 代表持续高占用。
-- **近 7 天报告** 可对比平常和无受管构建但资源紧张时的占用。原同步渠道仅新增固定类别、角色、低活动和增长预警的统计数值，会反映哪些类别活跃。原始进程名、PID、路径和命令不进报告。
+- **近 7 天报告** 可对比平常和无受管构建但资源紧张时的占用。同步包含固定类别、角色、低活动和增长预警的统计数值，会反映哪些类别活跃。原始进程名、PID、路径和命令不进报告。
 - **残留检查** 仅列出曾挂在助手下、失去原父进程至少 30 秒的相关工具。静置至少 60 秒、通过身份与活动检查后才可逐项确认。请先核对 PID，退出可能丢失工作。仅发送一次正常退出请求，不自动清理，不强杀。
 - **Antigravity、Claude Code** 的标准旧钩子会自动备份并延长。保存工作后重启这两个客户端，使新配置生效。
 - **旧版 Codex** 保留原来的 8 分钟上限，以免现有授权失效。在空闲时点击 **设置 → 延长 Codex 等待**，再到 Codex 设置 → Hooks 审核并开启新会话。
 - 标准新配置在原会话内最长等待 4 小时。系统压力消退后自动按序放行，客户端可能更早结束。已取消、已超时或已断开的请求不会重放。请保持客户端和 MacQueue 运行。
 - 点击 **近 7 天报告** 查看长等待放行、超时与断开记录。原有同步配置保留。此测试版未经 Developer ID 签名或 Apple 公证，macOS 可能拦截安装。
 
-[Previous 1.8 Beta](https://github.com/tipo0407/MacQueue/raw/9efb67e4d9298b59b36f6faeef803c36fbc749e2/downloads/MacQueue-1.8-Beta.pkg)
+[Previous 1.9 Beta](https://github.com/tipo0407/MacQueue/raw/ca9f0730a3cac7e43ba8879d36553427ac456789/downloads/MacQueue-1.9-Beta.pkg)
