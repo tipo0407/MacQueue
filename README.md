@@ -2,15 +2,23 @@
 
 Keep using Claude Code, Codex and Antigravity. MacQueue learns how much memory your local tasks use. Preview queue decisions in Shadow Mode or turn on Scheduling to hold heavy calls until resources recover.
 
-[**Download MacQueue 3.0 Beta for macOS**](https://github.com/tipo0407/MacQueue/raw/ab6ad017076a07aa721902ad54e6b4050ac0e70f/downloads/MacQueue-3.0-Beta.pkg)　·　[SHA-256](SHA256SUMS.txt)　·　[中文升级说明](#中文升级说明)
+[**Download MacQueue 3.1 Beta for macOS**](https://github.com/tipo0407/MacQueue/raw/3d7e96bbe6e9cfa3c5c7516dd8e1e3f4dd80d487/downloads/MacQueue-3.1-Beta.pkg)　·　[SHA-256](SHA256SUMS.txt)　·　[中文升级说明](#中文升级说明)
 
 macOS 13+ · Apple silicon and Intel · English by default · 简体中文
 
 > This beta has an ad hoc app signature. The installer has no Developer ID signature or Apple notarization. macOS may block it. Verify the source and review [Apple’s guidance](https://support.apple.com/102445).
 
-<img src="preview.png" width="360" alt="MacQueue 3.0 menu with app connection indicators.">
+<img src="preview.png" width="360" alt="MacQueue 3.1 menu with app connection indicators.">
 
 *Shadow Mode previews decisions without holding new calls.*
+
+## What's new in 3.1
+
+Open **Tasks & resources → Tasks → Accuracy** for today's results. The **7-day report** separates Shadow Mode from Scheduling and shows daily counts and seven-day totals. Antigravity Python is a subset of Antigravity. Each eligible completion counts once, even across repeated scans. Counters start when you upgrade. Existing prediction history carries over.
+
+**Coverage** is the share of valid observations that already had a forecast when the call arrived. A task is heavy at 384 MiB or more, before any safety margin. The false positive rate counts light tasks forecast as heavy among predicted tasks that measured light. The false negative rate counts the reverse among predicted tasks that measured heavy. **Heavy caught** includes all measured heavy tasks in its denominator, including those with no forecast. The report also separates peaks of 4 GiB or more and shows how many predictions reached that size. Short, failed, ambiguous and RSS-only calls are excluded. A dash means no denominator. Results apply to sampled calls only.
+
+**Inside apps** separates app components from Python and other workers. The five-minute floor is the lowest observed combined physical footprint of core components, including renderers and language servers. The leading role is included in that total. A high floor starts at one eighth of RAM, bounded to 1–4 GiB (2 GiB on a 16 GiB Mac). Gaps over ten seconds or incomplete readings restart the window. Check idle workspaces if the floor stays high with light workers. This diagnostic cannot establish a leak or safely reclaimable memory. It never closes processes.
 
 ## Install or upgrade
 
@@ -28,7 +36,7 @@ macOS 13+ · Apple silicon and Intel · English by default · 简体中文
 
 **What counts.** Only matched tool callbacks with multiple attributable physical-footprint readings and no observed failure qualify. Ambiguous processes, RSS estimates and calls that escape sampling are skipped. A return alone cannot prove success. The app, working context and exact command must match. If the absolute working directory is unavailable, matching is restricted to the session. Different arguments may start fresh. The older category model and ordinary rules cover cold starts.
 
-**Private by design.** The local profile uses a keyed digest and holds up to 256 entries. The digest, key and per-command history stay on this Mac. Existing opt-in reports add only a numeric mode and summary counts and errors for the recent task window. Overlapping windows should never be added together. Each Mac learns independently. Under **Settings** switch off **Task predictions** to stop new forecasts and training, or use **Details → Reset learning** to clear both learned models. Existing reports and the live task cache are separate.
+**Private by design.** The local profile uses a keyed digest and holds up to 256 entries. The digest, key and per-command history stay on this Mac. Use daily counts for totals. Each Mac learns independently. Under **Settings** switch off **Task predictions** to stop new forecasts and training, or use **Details → Reset learning** to clear both learned models. Existing reports and the live task cache are separate.
 
 ## Three independent controls
 
@@ -50,7 +58,7 @@ Open **MQ → Tasks & resources → Tasks**. For each client, turn on Task track
 - **Client** indicates a recognized local runtime. **Desktop** also requires the matching desktop app in the observed parent chain. Check the client's settings if you see only one callback. Old evidence ages out. A new MacQueue launch requires fresh evidence.
 - **A** identifies an agent or session, **T** one tool call. Select a row for its local session suffix when available, last signal and current process IDs. The app can identify a Python script by its basename, or show a category such as inline Python, tests or build. Python, Node and other supported workers count toward their inferred task's CPU and memory. A dash means no sample.
 - Process attribution is an estimate. A unique compatible worker must appear under the same client within 15 seconds of release and before the recorded return. Descendants can outlive a tool return. Older, shared or overlapping work can remain unresolved. Very short commands may escape sampling. A match never authorizes termination.
-- **Private sync** adds numeric aliases, categories, callback status, sampled peaks and unresolved Antigravity Python memory. Each five-minute window retains up to six task summaries. Task aliases are scoped to the source Mac. Script names, session suffixes and process IDs stay local. Task tracking uses a bounded cache of recent callbacks. A session suffix is the last eight characters of a recognized UUID. No transcript access is required.
+- New private uploads contain aggregate counters and component readings only. Task lists, aliases, script names, session IDs and per-command forecasts stay on this Mac. Earlier backups are unchanged.
 
 ## Antigravity health and restart checks
 
@@ -84,7 +92,7 @@ In **7-day report**, compare category averages and peaks with their values durin
 - MacQueue now recognizes more Node build scripts, package-manager development servers, Python HTTP servers, and Docker or Podman launches. Recognized service launches go through the gate, then stagger subsequent work for eight seconds. A running service does not reserve a permanent build slot. Classification is heuristic.
 
 - Lightweight operations usually pass through. Supported heavy commands, such as builds or test suites, wait at the client's pre-tool hook. MacQueue holds the original request. It never saves commands for later execution or silently replays cancelled jobs.
-- A standard 3.0 request can wait up to **four hours**. Its client hook is configured for four hours and two minutes to leave a response margin. Earlier client limits still apply. Keep the session and MacQueue open. A timeout, restart, disconnection or cancellation can end a request. Expired calls from prior versions cannot be recovered.
+- A standard 3.1 request can wait up to **four hours**. Its client hook is configured for four hours and two minutes to leave a response margin. Earlier client limits still apply. Keep the session and MacQueue open. A timeout, restart, disconnection or cancellation can end a request. Expired calls from prior versions cannot be recovered.
 - No new heavy work starts through the managed queue during warning or critical memory pressure. Allow about 15 seconds of normal pressure. Sustained CPU saturation also holds work. CPU recovery takes eight seconds at or below 75%. Long-waiting builds resume in arrival order, one at a time. A fresh warning pauses further releases. Missing completion signals can occupy a slot for up to 30 minutes.
 - Auto starts with one heavy slot and can allow two after stable solo samples and budget checks. Additional light-agent capacity is an estimate. MacQueue does not cap RAM, automatically terminate processes, wake an app suspended by macOS or control remote inference. Use only one scheduler per hook.
 - Turning scheduling off or quitting hands waiting calls back to their clients. Check the queue before making changes.
@@ -97,7 +105,15 @@ This public repository distributes installers and documentation. To uninstall, l
 
 ## 中文升级说明
 
-[下载 MacQueue 3.0 Beta 安装包](https://github.com/tipo0407/MacQueue/raw/ab6ad017076a07aa721902ad54e6b4050ac0e70f/downloads/MacQueue-3.0-Beta.pkg)。等旧队列清空并退出 MacQueue，使用同一账户安装。请保留本机数据与原有密钥。通过 Spotlight 打开 MacQueue，点击菜单栏 **MQ → 中文**。
+[下载 MacQueue 3.1 Beta 安装包](https://github.com/tipo0407/MacQueue/raw/3d7e96bbe6e9cfa3c5c7516dd8e1e3f4dd80d487/downloads/MacQueue-3.1-Beta.pkg)。等旧队列清空并退出 MacQueue，使用同一账户安装。请保留本机数据与原有密钥。通过 Spotlight 打开 MacQueue，点击菜单栏 **MQ → 中文**。
+
+### 3.1 新增功能
+
+打开「任务与资源 → 任务 → 预测统计」查看今天的结果。「七天报告」按影子模式和自动调度分别统计每天和七天的结果。Antigravity 的 Python 调用单列，合计只算一次。升级时沿用原有学习记录，新统计从升级后开始。
+
+**预测覆盖率**是有效观测中，在任务到达时已有预测的比例。以 384 MiB 为重任务分界，预测值不含安全余量。已有预测的实测轻任务中，预测为重的是误判。已有预测的实测重任务中，预测为轻的是漏判。**重任务命中**以所有实测重任务为分母，包括尚无预测的任务。另列实测达到 4 GiB 的任务，区分提前识别为重和预测也达到 4 GiB。采样不足、归属冲突、失败和只有 RSS 估算的调用不计分。无分母显示「—」。结果只代表成功观测到的调用。
+
+**应用内部**将语言服务器、渲染等常驻组件与 Python 和其他工作进程分开。常驻下限取连续五分钟组件合计物理内存占用的最低读数。首要角色已含在合计中。提示阈值为物理内存的八分之一，最低 1 GiB，最高 4 GiB。16 GiB 机型为 2 GiB。采样中断超过十秒或足迹数据不完整会重新计时。若工作进程很小而常驻偏高，可检查闲置工作区。常驻偏高无法证明泄漏或可回收量，诊断不会自动结束进程。
 
 ### 预测式调度和影子模式
 
@@ -107,7 +123,7 @@ This public repository distributes installers and documentation. To uninstall, l
 
 **有效样本。** 同一应用、工作环境和完整命令须匹配。工作目录不明确时仅在同一会话内匹配。参数变化可能重新学习。只有前后回调配对、未报告失败、进程归属唯一且多次采到物理内存占用的任务才参与学习。过短、归属冲突或只有 RSS 估算的任务会跳过。回传本身不能证明任务成功。
 
-**隐私。** 本机模型保留最多 256 个任务特征。密钥、带密钥的摘要和逐命令学习样本留在本机。已有私有同步只额外增加模式编号和近期窗口的预测计数、误差汇总。各窗口会重叠，请勿累加。关闭「设置 → 任务预测」可停用预测和新样本学习。「学习详情 → 重置学习」可清空两种学习模型。已有报告与实时任务缓存独立保留。
+**隐私。** 本机模型保留最多 256 个任务特征。密钥、带密钥的摘要和逐命令学习样本留在本机。请按日汇总，避免累加重叠窗口。关闭「设置 → 任务预测」可停用预测和新样本学习。「学习详情 → 重置学习」可清空两种学习模型。已有报告与实时任务缓存独立保留。
 
 **只追踪、不排队**　打开资源监测和任务追踪，关闭自动调度。新任务直接运行，任务页继续显示助手、任务类别和推断的内存占用。若再关闭资源监测，任务追踪仅采样有回调的客户端及其后代进程。开启调度时仍会检查必要的系统压力信号。
 
@@ -118,7 +134,7 @@ This public repository distributes installers and documentation. To uninstall, l
 - 半圆表示已配置，实心圆表示最近 15 分钟内收到同一调用的前后回调。客户端和桌面端会分别标记。回传可能包含错误。重启 MacQueue 后需重新观察真实调用。
 - A 是助手或会话编号，T 是单次工具调用编号。点一行可看会话尾号、主会话分组和当前进程号。本机可以显示符合条件的 Python 脚本文件名。内联代码只显示任务类别。
 - 归属依据为同一客户端进程树、任务类型和放行后 15 秒内的启动时间。有多个候选会保留未知，旧进程和短任务可能无法匹配。不能凭推断结束进程。
-- 私有同步增加数字别名、类别、接入证据与资源峰值。每五分钟最多保留六项任务摘要。脚本名、会话尾号、命令、聊天内容和进程号不会进入报告。
+- 新增的私有上传只包括汇总计数与组件读数。逐条任务列表、任务编号、脚本名、会话标识和逐命令预测留在本机。既有备份保持原样。
 
 打开 **MQ → 任务与资源 → 应用内部 → Antigravity**。旧版标准接入会先备份，再添加会话开始、模型调用前和停止事件。请保存工作并重新打开 Antigravity 以加载新配置。
 
@@ -139,4 +155,4 @@ This public repository distributes installers and documentation. To uninstall, l
 - 标准新配置在原会话内最长等待 4 小时。系统压力消退后自动按序放行，客户端可能更早结束。已取消、已超时或已断开的请求不会重放。请保持客户端和 MacQueue 运行。
 - 点击 **近 7 天报告** 查看长等待放行、超时与断开记录。原有同步配置保留。此测试版未经 Developer ID 签名或 Apple 公证，macOS 可能拦截安装。
 
-[Previous 2.1 Beta](https://github.com/tipo0407/MacQueue/raw/3cea39c5120e708b12593bb1e0d6c706c23b09e9/downloads/MacQueue-2.1-Beta.pkg)　·　[2.0 Beta](https://github.com/tipo0407/MacQueue/raw/710554d9935fafdaee4e3500a77ab3a8959c2165/downloads/MacQueue-2.0-Beta.pkg)
+[Previous 3.0 Beta](https://github.com/tipo0407/MacQueue/raw/ab6ad017076a07aa721902ad54e6b4050ac0e70f/downloads/MacQueue-3.0-Beta.pkg)　·　[2.1 Beta](https://github.com/tipo0407/MacQueue/raw/3cea39c5120e708b12593bb1e0d6c706c23b09e9/downloads/MacQueue-2.1-Beta.pkg)　·　[2.0 Beta](https://github.com/tipo0407/MacQueue/raw/710554d9935fafdaee4e3500a77ab3a8959c2165/downloads/MacQueue-2.0-Beta.pkg)
