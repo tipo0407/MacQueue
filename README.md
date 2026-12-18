@@ -1,16 +1,16 @@
 # MacQueue
 
-See which Claude Code, Codex and Antigravity calls have matching local processes. Queue heavy builds when Mac resources run low. See what’s waiting and how long it has waited. When CPU and memory recover, eligible calls continue in their original sessions.
+Keep using Claude Code, Codex and Antigravity. MacQueue learns how much memory your local tasks use. Preview queue decisions in Shadow Mode or turn on Scheduling to hold heavy calls until resources recover.
 
-[**Download MacQueue 2.1 Beta for macOS**](https://github.com/tipo0407/MacQueue/raw/3cea39c5120e708b12593bb1e0d6c706c23b09e9/downloads/MacQueue-2.1-Beta.pkg)　·　[SHA-256](SHA256SUMS.txt)　·　[中文升级说明](#中文升级说明)
+[**Download MacQueue 3.0 Beta for macOS**](https://github.com/tipo0407/MacQueue/raw/ab6ad017076a07aa721902ad54e6b4050ac0e70f/downloads/MacQueue-3.0-Beta.pkg)　·　[SHA-256](SHA256SUMS.txt)　·　[中文升级说明](#中文升级说明)
 
 macOS 13+ · Apple silicon and Intel · English by default · 简体中文
 
 > This beta has an ad hoc app signature. The installer has no Developer ID signature or Apple notarization. macOS may block it. Verify the source and review [Apple’s guidance](https://support.apple.com/102445).
 
-<img src="preview.png" width="360" alt="MacQueue 2.1 menu with app connection indicators.">
+<img src="preview.png" width="360" alt="MacQueue 3.0 menu with app connection indicators.">
 
-*Example menu. Open Tasks &amp; resources for the connection checks.*
+*Shadow Mode previews decisions without holding new calls.*
 
 ## Install or upgrade
 
@@ -20,7 +20,17 @@ macOS 13+ · Apple silicon and Intel · English by default · 简体中文
 4. **Codex** · An existing connection keeps its original eight-minute wait to preserve the approved hook. When idle, choose **MQ → Settings → Extend Codex**. Review the changed hook in **Codex Settings → Hooks**, then start a new conversation. New installs can go straight to the hook review.
 5. Open **7-day report** to check how many requests waited eight minutes or longer, how many resumed, and what was limiting the Mac at timeout. The latest reports include a breakdown by client. Older versions lack reason counters.
 
-## Three independent controls in 2.1
+## Predictive scheduling and Shadow Mode
+
+**Preview first.** Keep Resources, Task tracking, Local stats and Task predictions on. Turn Scheduling off once the queue is empty. The menu shows **Shadow Mode**. New calls run immediately. Select a row in **Tasks & resources → Tasks** for the arrival decision, budget, predicted peak, sampled peak and error where available. A preview evaluates the load at arrival. It cannot tell you how much memory or time a different schedule would have saved.
+
+**Turn Scheduling on** to apply the forecast to new, supported shell calls. After two eligible matches on this Mac, MacQueue predicts the highest of up to eight sampled peaks from the last 14 days and reserves 15% extra in its calculations. A normally light command with a predicted peak of at least 384 MiB joins the heavy queue. For managed calls the admission check includes outstanding reservations. After 90 seconds with no other managed build and healthy sensors, a single task can proceed despite an overestimate. CPU, memory pressure, cooldown and queue limits still apply. This is a start decision. Running processes have no hard memory cap.
+
+**What counts.** Only matched tool callbacks with multiple attributable physical-footprint readings and no observed failure qualify. Ambiguous processes, RSS estimates and calls that escape sampling are skipped. A return alone cannot prove success. The app, working context and exact command must match. If the absolute working directory is unavailable, matching is restricted to the session. Different arguments may start fresh. The older category model and ordinary rules cover cold starts.
+
+**Private by design.** The local profile uses a keyed digest and holds up to 256 entries. The digest, key and per-command history stay on this Mac. Existing opt-in reports add only a numeric mode and summary counts and errors for the recent task window. Overlapping windows should never be added together. Each Mac learns independently. Under **Settings** switch off **Task predictions** to stop new forecasts and training, or use **Details → Reset learning** to clear both learned models. Existing reports and the live task cache are separate.
+
+## Three independent controls
 
 | Menu switch | When enabled | When disabled |
 |---|---|---|
@@ -74,7 +84,7 @@ In **7-day report**, compare category averages and peaks with their values durin
 - MacQueue now recognizes more Node build scripts, package-manager development servers, Python HTTP servers, and Docker or Podman launches. Recognized service launches go through the gate, then stagger subsequent work for eight seconds. A running service does not reserve a permanent build slot. Classification is heuristic.
 
 - Lightweight operations usually pass through. Supported heavy commands, such as builds or test suites, wait at the client's pre-tool hook. MacQueue holds the original request. It never saves commands for later execution or silently replays cancelled jobs.
-- A standard 2.1 request can wait up to **four hours**. Its client hook is configured for four hours and two minutes to leave a response margin. Earlier client limits still apply. Keep the session and MacQueue open. A timeout, restart, disconnection or cancellation can end a request. Expired calls from prior versions cannot be recovered.
+- A standard 3.0 request can wait up to **four hours**. Its client hook is configured for four hours and two minutes to leave a response margin. Earlier client limits still apply. Keep the session and MacQueue open. A timeout, restart, disconnection or cancellation can end a request. Expired calls from prior versions cannot be recovered.
 - No new heavy work starts through the managed queue during warning or critical memory pressure. Allow about 15 seconds of normal pressure. Sustained CPU saturation also holds work. CPU recovery takes eight seconds at or below 75%. Long-waiting builds resume in arrival order, one at a time. A fresh warning pauses further releases. Missing completion signals can occupy a slot for up to 30 minutes.
 - Auto starts with one heavy slot and can allow two after stable solo samples and budget checks. Additional light-agent capacity is an estimate. MacQueue does not cap RAM, automatically terminate processes, wake an app suspended by macOS or control remote inference. Use only one scheduler per hook.
 - Turning scheduling off or quitting hands waiting calls back to their clients. Check the queue before making changes.
@@ -87,7 +97,17 @@ This public repository distributes installers and documentation. To uninstall, l
 
 ## 中文升级说明
 
-[下载 MacQueue 2.1 Beta 安装包](https://github.com/tipo0407/MacQueue/raw/3cea39c5120e708b12593bb1e0d6c706c23b09e9/downloads/MacQueue-2.1-Beta.pkg)。等旧队列清空并退出 MacQueue，使用同一账户安装。请保留本机数据与原有密钥。通过 Spotlight 打开 MacQueue，点击菜单栏 **MQ → 中文**。
+[下载 MacQueue 3.0 Beta 安装包](https://github.com/tipo0407/MacQueue/raw/ab6ad017076a07aa721902ad54e6b4050ac0e70f/downloads/MacQueue-3.0-Beta.pkg)。等旧队列清空并退出 MacQueue，使用同一账户安装。请保留本机数据与原有密钥。通过 Spotlight 打开 MacQueue，点击菜单栏 **MQ → 中文**。
+
+### 预测式调度和影子模式
+
+**先预演。** 等队列清空后，保留资源监测和任务追踪，在设置里开启运行记录和任务预测，关闭首页的自动调度。菜单显示「影子模式」。新任务直接运行。在「任务与资源 → 任务」点选一行，可查看到达时的判断、预算、预测峰值、实测峰值和可核对的误差。预演依据当时真实负载，不能据此推算节省的内存或时间。
+
+**再接管。** 打开自动调度后，符合条件的新命令会使用预测。每台 Mac 独立学习，至少有两次有效记录，才会取近 14 天最近 8 次内的最高采样峰值作为预测，再加 15% 余量。普通命令预测达到 384 MiB 就会进入重任务调度。预算检查会计入其他在跑任务的预留量。若连续 90 秒只有预测预算不足、没有其他受管构建且系统读数正常，允许单项试行。CPU、内存压力、冷却期和队列规则仍然生效。已启动的进程没有硬性内存上限。
+
+**有效样本。** 同一应用、工作环境和完整命令须匹配。工作目录不明确时仅在同一会话内匹配。参数变化可能重新学习。只有前后回调配对、未报告失败、进程归属唯一且多次采到物理内存占用的任务才参与学习。过短、归属冲突或只有 RSS 估算的任务会跳过。回传本身不能证明任务成功。
+
+**隐私。** 本机模型保留最多 256 个任务特征。密钥、带密钥的摘要和逐命令学习样本留在本机。已有私有同步只额外增加模式编号和近期窗口的预测计数、误差汇总。各窗口会重叠，请勿累加。关闭「设置 → 任务预测」可停用预测和新样本学习。「学习详情 → 重置学习」可清空两种学习模型。已有报告与实时任务缓存独立保留。
 
 **只追踪、不排队**　打开资源监测和任务追踪，关闭自动调度。新任务直接运行，任务页继续显示助手、任务类别和推断的内存占用。若再关闭资源监测，任务追踪仅采样有回调的客户端及其后代进程。开启调度时仍会检查必要的系统压力信号。
 
@@ -119,4 +139,4 @@ This public repository distributes installers and documentation. To uninstall, l
 - 标准新配置在原会话内最长等待 4 小时。系统压力消退后自动按序放行，客户端可能更早结束。已取消、已超时或已断开的请求不会重放。请保持客户端和 MacQueue 运行。
 - 点击 **近 7 天报告** 查看长等待放行、超时与断开记录。原有同步配置保留。此测试版未经 Developer ID 签名或 Apple 公证，macOS 可能拦截安装。
 
-[Previous 2.0 Beta](https://github.com/tipo0407/MacQueue/raw/710554d9935fafdaee4e3500a77ab3a8959c2165/downloads/MacQueue-2.0-Beta.pkg)
+[Previous 2.1 Beta](https://github.com/tipo0407/MacQueue/raw/3cea39c5120e708b12593bb1e0d6c706c23b09e9/downloads/MacQueue-2.1-Beta.pkg)　·　[2.0 Beta](https://github.com/tipo0407/MacQueue/raw/710554d9935fafdaee4e3500a77ab3a8959c2165/downloads/MacQueue-2.0-Beta.pkg)
