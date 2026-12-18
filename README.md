@@ -1,41 +1,44 @@
 # MacQueue
 
-**See what is slowing down your Mac and queue heavy work before the next build starts.** A compact menu bar app for Claude Code, Codex and Antigravity.
+Keep heavy local builds in order across Claude Code, Codex and Antigravity. See what’s waiting and how long it has waited. When CPU and memory recover, eligible calls continue in their original sessions.
 
-[**Download MacQueue 1.5 Beta for macOS**](https://github.com/tipo0407/MacQueue/raw/74ef89b4c632768e9b782550dc8250834077803f/downloads/MacQueue-1.5-Beta.pkg)　·　[SHA-256](SHA256SUMS.txt)　·　[中文升级说明](#中文升级说明)
+[**Download MacQueue 1.6 Beta for macOS**](https://github.com/tipo0407/MacQueue/raw/bb9164e4c689776c4d93c4dfbc8f5eb64672d503/downloads/MacQueue-1.6-Beta.pkg)　·　[SHA-256](SHA256SUMS.txt)　·　[中文升级说明](#中文升级说明)
 
 macOS 13+ · Apple silicon and Intel · English by default · 简体中文
 
-> This beta uses an ad hoc app signature. The installer has no Developer ID signature or Apple notarization. macOS may block it. Check the source and review [Apple’s guidance](https://support.apple.com/102445).
+> This beta has an ad hoc app signature. The installer has no Developer ID signature or Apple notarization. macOS may block it. Verify the source and review [Apple’s guidance](https://support.apple.com/102445).
 
-<img src="preview.png" width="360" alt="MacQueue 1.5 shows the estimated number of additional light agents, CPU, memory, queue status and process review.">
+<img src="preview.png" width="360" alt="MacQueue 1.6 shows queue status, resource readings and connected clients.">
 
 ## Install or upgrade
 
-1. If you already use MacQueue, wait for the queue to empty and quit the old version. Keep your data folder. Double-click the **.pkg** using the same macOS account.
-2. Press ⌘ Space, open MacQueue and click **MQ**. On a fresh install choose **Enable scheduling**. Review the hooks in Codex settings if requested, then start a new session.
-3. Click the app row or **Settings** for individual app controls, the heavy task limit, learning, login and sync. Click **中文** to change language.
-4. Choose **Review processes** for local diagnostics. Use the main switch to pause scheduling.
+1. Wait for the old queue to empty. Quit MacQueue, keep your existing data, and double-click the .pkg under the same macOS account.
+2. Press ⌘ Space, open MacQueue and click **MQ**. On a fresh install choose **Enable scheduling** and review any client prompts.
+3. **Claude Code and Antigravity** · At launch, MacQueue backs up and extends its standard 540-second hooks. Save work and restart the clients so they read the new timeouts. Custom limits and disabled integrations are preserved.
+4. **Codex** · An existing connection keeps its original eight-minute wait to preserve the approved hook. When idle, choose **MQ → Settings → Extend Codex**. Review the changed hook in **Codex Settings → Hooks**, then start a new conversation. New installs can go straight to the hook review.
+5. Open **7-day report** to check how many requests waited eight minutes or longer, how many resumed, and what was limiting the Mac at timeout. The latest reports include a breakdown by client. Older versions lack reason counters.
 
-## How 1.5 decides when to wait
+## How waiting works
 
-- **CPU and memory.** New heavy tasks wait under warning or critical memory pressure, or after four seconds of sustained CPU saturation. The CPU threshold is 90%, or 85% when one-minute load reaches 1.5 times the logical core count. A high load average alone does not stop work. CPU recovery needs eight seconds at or below 75%. Memory recovery needs about 15 seconds of normal pressure. Both conditions must clear.
-- **Capacity.** The light-agent count is a planning estimate. Each additional session is budgeted at 384 MiB and one quarter of a logical core, leaving CPU and memory reserves. It is separate from heavy task slots. Short tool calls normally pass through even if the estimate is zero.
-- **Local learning.** Auto starts with one heavy task. It can allow two when both app and workload categories have at least three stable solo samples, CPU is available and the combined memory estimate fits. Manual limits still observe pressure.
-- **Process review.** MacQueue compares process identity, parentage and start time. Only supported tools previously observed beneath an agent and reparented to PID 1 for at least 30 seconds are flagged. Background services can be intentional. Existing or short-lived leftovers may be missed. The review is read-only. No automatic killing or file deletion.
-
-Only supported local tool hooks are scheduled. MacQueue does not cap RAM, suspend running commands, control remote inference or guarantee against every freeze. A request waits up to eight minutes. A client can cancel sooner. Avoid using two schedulers on the same hooks.
+- Lightweight operations usually pass through. Supported heavy commands, such as builds or test suites, wait at the client's pre-tool hook. MacQueue holds the original request. It never saves commands for later execution or silently replays cancelled jobs.
+- A standard 1.6 request can wait up to **four hours**. Its client hook is configured for four hours and two minutes to leave a response margin. Earlier client limits still apply. Keep the session and MacQueue open. A timeout, restart, disconnection or cancellation can end a request. Expired calls from prior versions cannot be recovered.
+- No new heavy work starts through the managed queue during warning or critical memory pressure. Allow about 15 seconds of normal pressure. Sustained CPU saturation also holds work. CPU recovery takes eight seconds at or below 75%. Long-waiting builds resume in arrival order, one at a time. A fresh warning pauses further releases. Missing completion signals can occupy a slot for up to 30 minutes.
+- Auto starts with one heavy slot and can allow two after stable solo samples and budget checks. Additional light-agent capacity is an estimate. The process review is read-only. MacQueue does not cap RAM, stop a running command, wake an app suspended by macOS or control remote inference. Use only one scheduler per hook.
+- Turning scheduling off or quitting hands waiting calls back to their clients. Check the queue before making changes.
 
 ## Privacy
 
-Fresh installs stay local. No account or deploy key is required. Optional aggregate reports include resource statistics and queue counts. Raw commands, code, conversations, process names, PIDs, project paths and learned task estimates are excluded from sync. Existing iCloud and authorized private GitHub settings carry over. A paired 1.3 Mac can retrieve its profile from its original private repository using the existing key. Choose **Settings → Sync** to check status.
+Fresh installs are local. Optional aggregate reports include resource statistics, wait counts, release counts and timeout categories. Raw commands, code, conversations, process names, PIDs, project paths and learning profiles are excluded. Existing iCloud and authorized private GitHub settings carry over. Use **Settings → Sync** to check status.
 
-To uninstall, wait for pending calls to finish, disable app switches, sync and login, quit MacQueue and remove the app. See Help for data locations. The repository distributes installers and documentation. Choose the .pkg link above.
+This public repository distributes installers and documentation. To uninstall, let the queue drain, disconnect the clients, disable sync and login, then quit and remove MacQueue. See Help for data locations.
 
 ## 中文升级说明
 
-[点击下载 MacQueue 1.5 Beta 安装包](https://github.com/tipo0407/MacQueue/raw/74ef89b4c632768e9b782550dc8250834077803f/downloads/MacQueue-1.5-Beta.pkg)。等队列清空、退出旧版，用原 macOS 账户覆盖安装，保留本机应用数据和密钥。打开 MacQueue，点菜单栏 **MQ → 中文**。三个客户端已合并为一行，点击应用行可逐个设置。原同步授权有效时无需重新配对。此测试版未经 Apple 公证。
+[下载 MacQueue 1.6 Beta 安装包](https://github.com/tipo0407/MacQueue/raw/bb9164e4c689776c4d93c4dfbc8f5eb64672d503/downloads/MacQueue-1.6-Beta.pkg)。等旧队列清空并退出 MacQueue，使用同一账户安装。请保留本机数据与原有密钥。通过 Spotlight 打开 MacQueue，点击菜单栏 **MQ → 中文**。
 
-轻量 Agent 余量为估计值，和重任务并发上限分开。持续高 CPU 或内存压力会暂缓新重任务，条件恢复后自动放行。「检查残留进程」只提供线索，建议到活动监视器核对。
+- **Antigravity、Claude Code** 的标准旧钩子会自动备份并延长。保存工作后重启这两个客户端，使新配置生效。
+- **旧版 Codex** 保留原来的 8 分钟上限，以免现有授权失效。在空闲时点击 **设置 → 延长 Codex 等待**，再到 Codex 设置 → Hooks 审核并开启新会话。
+- 标准新配置在原会话内最长等待 4 小时。系统压力消退后自动按序放行，客户端可能更早结束。已取消、已超时或已断开的请求不会重放。请保持客户端和 MacQueue 运行。
+- 点击 **近 7 天报告** 查看长等待放行、超时与断开记录。原有同步配置保留。此测试版未经 Developer ID 签名或 Apple 公证，macOS 可能拦截安装。
 
-[Previous 1.4 Beta](https://github.com/tipo0407/MacQueue/raw/cd67d43e2edd63a77fb9b973daac823fcc1bdde9/downloads/MacQueue-1.4-Beta.pkg)
+[Previous 1.5 Beta](https://github.com/tipo0407/MacQueue/raw/74ef89b4c632768e9b782550dc8250834077803f/downloads/MacQueue-1.5-Beta.pkg)
