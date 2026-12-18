@@ -2,13 +2,13 @@
 
 See which Claude Code, Codex and Antigravity calls have matching local processes. Queue heavy builds when Mac resources run low. See what’s waiting and how long it has waited. When CPU and memory recover, eligible calls continue in their original sessions.
 
-[**Download MacQueue 2.0 Beta for macOS**](https://github.com/tipo0407/MacQueue/raw/710554d9935fafdaee4e3500a77ab3a8959c2165/downloads/MacQueue-2.0-Beta.pkg)　·　[SHA-256](SHA256SUMS.txt)　·　[中文升级说明](#中文升级说明)
+[**Download MacQueue 2.1 Beta for macOS**](https://github.com/tipo0407/MacQueue/raw/3cea39c5120e708b12593bb1e0d6c706c23b09e9/downloads/MacQueue-2.1-Beta.pkg)　·　[SHA-256](SHA256SUMS.txt)　·　[中文升级说明](#中文升级说明)
 
 macOS 13+ · Apple silicon and Intel · English by default · 简体中文
 
 > This beta has an ad hoc app signature. The installer has no Developer ID signature or Apple notarization. macOS may block it. Verify the source and review [Apple’s guidance](https://support.apple.com/102445).
 
-<img src="preview.png" width="360" alt="MacQueue 2.0 menu with app connection indicators.">
+<img src="preview.png" width="360" alt="MacQueue 2.1 menu with app connection indicators.">
 
 *Example menu. Open Tasks &amp; resources for the connection checks.*
 
@@ -20,22 +20,34 @@ macOS 13+ · Apple silicon and Intel · English by default · 简体中文
 4. **Codex** · An existing connection keeps its original eight-minute wait to preserve the approved hook. When idle, choose **MQ → Settings → Extend Codex**. Review the changed hook in **Codex Settings → Hooks**, then start a new conversation. New installs can go straight to the hook review.
 5. Open **7-day report** to check how many requests waited eight minutes or longer, how many resumed, and what was limiting the Mac at timeout. The latest reports include a breakdown by client. Older versions lack reason counters.
 
-## Tasks and connection checks in 2.0
+## Three independent controls in 2.1
 
-Open **MQ → Tasks & resources → Tasks**. For each client, turn on scheduling, the app switch and local recording. Start a new conversation on this Mac and ask it to calculate 2 + 2 with local Python. Approve only the action you intended. A request answered entirely by the model will not run a hook.
+| Menu switch | When enabled | When disabled |
+|---|---|---|
+| Resources | Whole-Mac process views, CPU and memory trends | Stops the full inventory. Scheduling can still read system pressure. |
+| Task tracking | Agent and tool numbers, local call evidence and inferred memory | Stops new task attribution. Scheduling works independently. |
+| Scheduling | Holds supported heavy calls when resources are tight | New calls bypass the queue. Task tracking continues if enabled. |
+
+To **observe without queuing**, turn on Resources and Task tracking and turn off Scheduling. Wait for any existing queue to drain before doing this. With just Task tracking on, sampling is restricted to observed clients and their descendants. Task numbers start from observed calls. Prior unassigned peaks cannot be reconstructed.
+
+Upgrades preserve the scheduling choice, app connections and private sync settings. Resources starts on. Task tracking initially follows your previous Local stats setting. After that, Local stats controls report history, learning and sync. Disable Task tracking separately to stop new entries in the bounded local cache. Re-enabling it starts a new observation window. A report shows the latest switch states alongside peaks sampled during the window.
+
+## Tasks and connection checks
+
+Open **MQ → Tasks & resources → Tasks**. For each client, turn on Task tracking and the app switch. Start a new conversation on this Mac and ask it to calculate 2 + 2 with local Python. Approve only the action you intended. A request answered entirely by the model will not run a hook.
 
 - **Half circle** means configured. **Filled circle** means a pair of tool callbacks was observed in the last 15 minutes. A return can include an error. A recent pair does not guarantee that every session is connected.
 - **Client** indicates a recognized local runtime. **Desktop** also requires the matching desktop app in the observed parent chain. Check the client's settings if you see only one callback. Old evidence ages out. A new MacQueue launch requires fresh evidence.
 - **A** identifies an agent or session, **T** one tool call. Select a row for its local session suffix when available, last signal and current process IDs. The app can identify a Python script by its basename, or show a category such as inline Python, tests or build. Python, Node and other supported workers count toward their inferred task's CPU and memory. A dash means no sample.
 - Process attribution is an estimate. A unique compatible worker must appear under the same client within 15 seconds of release and before the recorded return. Descendants can outlive a tool return. Older, shared or overlapping work can remain unresolved. Very short commands may escape sampling. A match never authorizes termination.
-- **Private sync** adds numeric aliases, categories, callback status, sampled peaks and unresolved Antigravity Python memory. Each five-minute window retains up to six task summaries. Task aliases are scoped to the source Mac. Script names, session suffixes and process IDs stay local. Local recording uses a bounded cache of recent callbacks. A session suffix is the last eight characters of a recognized UUID. No transcript access is required.
+- **Private sync** adds numeric aliases, categories, callback status, sampled peaks and unresolved Antigravity Python memory. Each five-minute window retains up to six task summaries. Task aliases are scoped to the source Mac. Script names, session suffixes and process IDs stay local. Task tracking uses a bounded cache of recent callbacks. A session suffix is the last eight characters of a recognized UUID. No transcript access is required.
 
 ## Antigravity health and restart checks
 
 Open **MQ → Tasks & resources → Inside apps → Antigravity**. Review these three signals.
 
 - **High memory** flags a single process that stays at or above one quarter of physical RAM for five continuous minutes. The threshold ranges from 2 to 8 GiB. At 16 GiB it is 4 GiB. This check also catches flat, high usage. The separate ten-minute growth detector is unchanged. Neither alert proves a leak.
-- **Session activity** uses [native Antigravity hooks](https://antigravity.google/docs/hooks/). Standard, enabled integrations are backed up before adding SessionStart, PreInvocation and Stop. Save work and reopen Antigravity to load the hooks. MacQueue observes session events only while scheduling is on. Missing evidence stays unconfirmed. A command finishing or an empty queue cannot establish that background work is done.
+- **Session activity** uses [native Antigravity hooks](https://antigravity.google/docs/hooks/). Standard, enabled integrations are backed up before adding SessionStart, PreInvocation and Stop. Save work and reopen Antigravity to load the hooks. MacQueue observes session events with Task tracking on. Restart review requires all three switches. Missing evidence stays unconfirmed. A command finishing or an empty queue cannot establish that background work is done.
 - **Review restart** is available only on the source Mac. All observed sessions must report `fullyIdle: true`, the latest event must be 30 seconds to 15 minutes old and the Antigravity queue and running list must be clear. Check every window and background task, save work and confirm. MacQueue rechecks the app and session state, requests a normal quit and waits up to 30 seconds for exit before reopening the same app. New activity can interrupt this sequence. Unobserved work may still be running.
 
 Keep MacQueue running. A manual quit and relaunch within five minutes also supports comparison. After about 30 seconds, inspect the footprint change, estimated available memory and system swap. Footprint includes compressed memory. Other apps affect system readings. Reports include only numeric activity counts, flags and measurements. A temporary per-launch digest links events locally. Conversation IDs, prompts, commands and paths are excluded from reports. Codex and Claude support the memory alerts. Restart assistance is limited to the Antigravity desktop app.
@@ -62,7 +74,7 @@ In **7-day report**, compare category averages and peaks with their values durin
 - MacQueue now recognizes more Node build scripts, package-manager development servers, Python HTTP servers, and Docker or Podman launches. Recognized service launches go through the gate, then stagger subsequent work for eight seconds. A running service does not reserve a permanent build slot. Classification is heuristic.
 
 - Lightweight operations usually pass through. Supported heavy commands, such as builds or test suites, wait at the client's pre-tool hook. MacQueue holds the original request. It never saves commands for later execution or silently replays cancelled jobs.
-- A standard 2.0 request can wait up to **four hours**. Its client hook is configured for four hours and two minutes to leave a response margin. Earlier client limits still apply. Keep the session and MacQueue open. A timeout, restart, disconnection or cancellation can end a request. Expired calls from prior versions cannot be recovered.
+- A standard 2.1 request can wait up to **four hours**. Its client hook is configured for four hours and two minutes to leave a response margin. Earlier client limits still apply. Keep the session and MacQueue open. A timeout, restart, disconnection or cancellation can end a request. Expired calls from prior versions cannot be recovered.
 - No new heavy work starts through the managed queue during warning or critical memory pressure. Allow about 15 seconds of normal pressure. Sustained CPU saturation also holds work. CPU recovery takes eight seconds at or below 75%. Long-waiting builds resume in arrival order, one at a time. A fresh warning pauses further releases. Missing completion signals can occupy a slot for up to 30 minutes.
 - Auto starts with one heavy slot and can allow two after stable solo samples and budget checks. Additional light-agent capacity is an estimate. MacQueue does not cap RAM, automatically terminate processes, wake an app suspended by macOS or control remote inference. Use only one scheduler per hook.
 - Turning scheduling off or quitting hands waiting calls back to their clients. Check the queue before making changes.
@@ -75,9 +87,13 @@ This public repository distributes installers and documentation. To uninstall, l
 
 ## 中文升级说明
 
-[下载 MacQueue 2.0 Beta 安装包](https://github.com/tipo0407/MacQueue/raw/710554d9935fafdaee4e3500a77ab3a8959c2165/downloads/MacQueue-2.0-Beta.pkg)。等旧队列清空并退出 MacQueue，使用同一账户安装。请保留本机数据与原有密钥。通过 Spotlight 打开 MacQueue，点击菜单栏 **MQ → 中文**。
+[下载 MacQueue 2.1 Beta 安装包](https://github.com/tipo0407/MacQueue/raw/3cea39c5120e708b12593bb1e0d6c706c23b09e9/downloads/MacQueue-2.1-Beta.pkg)。等旧队列清空并退出 MacQueue，使用同一账户安装。请保留本机数据与原有密钥。通过 Spotlight 打开 MacQueue，点击菜单栏 **MQ → 中文**。
 
-打开 **MQ → 任务与资源 → 任务**。检查调度、各应用的接入开关和本机记录。分别在三个应用的新会话中，让它在本机用 Python 计算 2 + 2。仅让模型口算不会触发工具回调。
+**只追踪、不排队**　打开资源监测和任务追踪，关闭自动调度。新任务直接运行，任务页继续显示助手、任务类别和推断的内存占用。若再关闭资源监测，任务追踪仅采样有回调的客户端及其后代进程。开启调度时仍会检查必要的系统压力信号。
+
+升级会保留之前的调度、接入和同步设置。资源监测默认开启，任务追踪首次沿用原「运行记录」的选择。此后两者独立，关闭运行记录会暂停报告、学习和同步。停止新增本机任务缓存请另关任务追踪，重开后从新调用开始观察。报告展示最近的开关状态与本时段峰值。旧数据无法补回任务归属。
+
+打开 **MQ → 任务与资源 → 任务**。检查任务追踪和对应应用的接入开关。分别在三个应用的新会话中，让它在本机用 Python 计算 2 + 2。仅让模型口算不会触发工具回调。
 
 - 半圆表示已配置，实心圆表示最近 15 分钟内收到同一调用的前后回调。客户端和桌面端会分别标记。回传可能包含错误。重启 MacQueue 后需重新观察真实调用。
 - A 是助手或会话编号，T 是单次工具调用编号。点一行可看会话尾号、主会话分组和当前进程号。本机可以显示符合条件的 Python 脚本文件名。内联代码只显示任务类别。
@@ -87,7 +103,7 @@ This public repository distributes installers and documentation. To uninstall, l
 打开 **MQ → 任务与资源 → 应用内部 → Antigravity**。旧版标准接入会先备份，再添加会话开始、模型调用前和停止事件。请保存工作并重新打开 Antigravity 以加载新配置。
 
 - 三款应用的单进程足迹连续 5 分钟达到物理内存的四分之一会提醒。阈值最低 2 GiB、最高 8 GiB。10 分钟持续增长预警仍保留。这两项都不能确诊泄漏。
-- 开启调度后，只有观察到的会话全部明确报告空闲、最后一次事件距今 30 秒至 15 分钟且 Antigravity 没有受管任务排队或运行，才可申请重启。缺失或无法验证的信号保持未确认。
+- 重启复核要求三个开关均开启。只有观察到的会话全部明确报告空闲、最后一次事件距今 30 秒至 15 分钟且 Antigravity 没有受管任务排队或运行，才可申请重启。缺失或无法验证的信号保持未确认。
 - 请先确认所有窗口和后台任务都已完成并保存，再点 **确认重启**。工具会再核对一次状态，请求正常退出，最多等待 30 秒，确认退出后才重新打开。不会强制结束。未观察到的任务仍可能运行。
 - 保持 MacQueue 运行，手动退出并在 5 分钟内重开也能对比。重开约 30 秒后查看足迹、可用内存估算与全机交换空间的变化。足迹减少不等于释放等量物理内存。
 - 只在本地用每次启动独立的摘要关联会话。同步仅新增数字状态、计数与前后测量值。仅 Antigravity 桌面版支持重启助手。
@@ -103,4 +119,4 @@ This public repository distributes installers and documentation. To uninstall, l
 - 标准新配置在原会话内最长等待 4 小时。系统压力消退后自动按序放行，客户端可能更早结束。已取消、已超时或已断开的请求不会重放。请保持客户端和 MacQueue 运行。
 - 点击 **近 7 天报告** 查看长等待放行、超时与断开记录。原有同步配置保留。此测试版未经 Developer ID 签名或 Apple 公证，macOS 可能拦截安装。
 
-[Previous 1.9 Beta](https://github.com/tipo0407/MacQueue/raw/ca9f0730a3cac7e43ba8879d36553427ac456789/downloads/MacQueue-1.9-Beta.pkg)
+[Previous 2.0 Beta](https://github.com/tipo0407/MacQueue/raw/710554d9935fafdaee4e3500a77ab3a8959c2165/downloads/MacQueue-2.0-Beta.pkg)
