@@ -1,0 +1,45 @@
+'use strict';
+const fs=require('node:fs'),assert=require('node:assert/strict'),cp=require('node:child_process'),path=require('node:path');
+const home=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'mq19-'));
+const root=home+'/Library/Application Support/MacQueue/',f=home+'/.gemini/config/hooks.json';
+const tag='macqueue-local-v1',env={HOME:home,PATH:'/usr/bin:/bin'};
+const call=(action,data)=>cp.execFileSync('/usr/bin/perl',['-f',__dirname+'/Agent.pl',action,'google'],{env,input:data?JSON.stringify(data):undefined,encoding:'utf8'});
+const read=p=>JSON.parse(fs.readFileSync(p)),write=(p,d)=>fs.writeFileSync(p,JSON.stringify(d));
+const file=root+'activity19.json', events=['SessionStart','PreInvocation','Stop'];
+call('attach');
+let cfg=read(f),g=cfg[tag];for(const k of events){assert.equal(g[k][0].type,'command');delete g[k]}
+cfg.other={enabled:false};write(f,cfg);let before=fs.readFileSync(f,'utf8');
+call('inspect');
+let now=read(f);for(const k of events)assert.equal(now[tag][k].length,1);
+assert(fs.readdirSync(root+'Backups').some(p=>fs.readFileSync(root+'Backups/'+p,'utf8')===before));
+call('inspect');assert.deepEqual(read(f),now);
+const control={scope19:'F02974CC-AF47-42A1-A6E7-C9D3876B9B3A',desktop19:process.pid,on:1,links:{google:1}};
+write(root+'control.json',control);
+function event(id,hookEventName,fullyIdle) {
+ const input={conversationId:'session-PRIVATE-'+id,hookEventName,fullyIdle,workspacePaths:['/PRIVATE/workspace'],lastUserInput:'PRIVATE text'};
+ assert.equal(call('hook',input),'');
+ let d=read(file);assert(!JSON.stringify(d).includes('PRIVATE'));
+ return Object.values(d.entries).map(e=>e.state).sort();
+}
+assert.deepEqual(event(1,'SessionStart'),[1]);
+assert.deepEqual(event(2,'PreInvocation'),[1,1]);
+assert.deepEqual(event(1,'Stop',true),[1,2]);
+assert.deepEqual(event(2,'Stop',false),[1,2]);
+assert.deepEqual(event(2,'Stop','true'),[0,2]);
+assert.deepEqual(event(2,'Stop',true),[2,2]);
+assert.deepEqual(event(1,'PreInvocation'),[1,2]);
+assert.deepEqual(event(3,'Stop',true),[1,1,2]);
+write(root+'control.json',{...control,on:0,track21:1,collect:0});
+assert.deepEqual(event(1,'PreInvocation'),[1,1,2]);
+write(root+'control.json',{...control,on:1,track21:0,collect:1});
+const seq=read(file).seq;
+event(1,'Stop',true);assert.equal(read(file).seq,seq);
+write(root+'control.json',{...control,scope19:control.scope19.replace('F','9')});
+assert.deepEqual(event(1,'PreInvocation'),[1]);assert(!read(file).uncertain);
+call('hook',{hookEventName:'Unexpected'});assert(read(file).uncertain);
+write(root+'control.json',{...control,desktop19:1});event(1,'PreInvocation');assert(read(file).uncertain);
+now[tag].Stop.push({type:'command',command:'custom'});write(f,now);
+call('detach');assert.deepEqual(read(f),{other:cfg.other,[tag]:{Stop:[{type:'command',command:'custom'}]}});
+cfg[tag].enabled=false;write(f,cfg);call('inspect');assert.deepEqual(read(f),cfg);
+cfg[tag].enabled=true;cfg[tag].PreToolUse[0].hooks[0].timeout=700;write(f,cfg);call('inspect');assert.deepEqual(read(f),cfg);
+console.log('PASS lifecycle migration and backup, typed fullyIdle, mixed sessions, relaunch, privacy, ancestry, disabled and custom hooks');
