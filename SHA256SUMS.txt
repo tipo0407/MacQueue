@@ -1,1 +1,1 @@
-9f5060d2c20540a5eb7db71fd6aec05c028b623bef5a886998b5f97116573fc9  MacQueue-3.1-Beta.pkg
+670d40da87ae4f6a3e423abc082467a361a01f576f0e9af3ee7a6e4178d57bbb  MacQueue-3.2-Public-Beta.pkg
