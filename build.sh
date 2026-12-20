@@ -8,7 +8,7 @@ xcrun --sdk macosx clang -Wno-deprecated-declarations -fobjc-arc -O2 -arch arm64
   -framework Foundation -framework AppKit -framework ServiceManagement MacQueue.m -o "$out/Contents/MacOS/MacQueue"
 cp Info.plist "$out/Contents/"
 cp Agent.pl MacQueue.icns "$out/Contents/Resources/"
-cp Installer/License.html Privacy.html Disclaimer.html LICENSE help.html help-zh.html "$out/Contents/Resources/"
+cp Installer/License.html Privacy.html Disclaimer.html LICENSE ADAPTERS.md help.html help-zh.html "$out/Contents/Resources/"
 if [[ -n "${MQ_APP_IDENTITY:-}" ]]; then
   [[ "$MQ_APP_IDENTITY" == "Developer ID Application: "* ]] || exit 3
   codesign --force --options runtime --sign "$MQ_APP_IDENTITY" --timestamp "$out"

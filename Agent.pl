@@ -325,7 +325,9 @@ sub classify_words {
     return '';
 }
 
+my $bridge40;
 sub deny {
+    if($bridge40){$bridge40->{decision}='deny';return}
     my ($p,$reason)=@_;
     my $msg="MacQueue: $reason. This operation did not start. Do not bypass the queue or replay it automatically.";
     my $r=$p eq 'google' ? {decision=>'deny',reason=>$msg}
@@ -337,7 +339,7 @@ sub deny {
 # lifetime counts are deliberately not backfilled into the first day.
 sub day_counts {
     my ($q,$app,$now,$collect)=@_;
-    return {} unless $collect && ($app//'') =~ /^(?:claude|codex|google)$/;
+    return {} unless $collect && ($app//'') =~ /^(?:claude|codex|google|community)$/;
     my $day=POSIX::strftime('%Y-%m-%d',localtime($now));
     my $stats=$q->{daily12}//={};
     my @prev=sort grep {$_ ne $day} keys %$stats;
@@ -502,12 +504,13 @@ sub plan30 {
         && ($c->{on}?2:1)==$meta->{plan30}{mode30};
     return $meta->{plan30};
 }
-# 0 start, 1 forecast, 2 pressure/settling, 3 CPU, 4 missing sensors, 5 queue.
+# 0 start, 1 forecast, 2 pressure/settling, 3 CPU, 4 missing sensors, 5 queue, 6 protected foreground.
 sub reason30 {
     my ($c,$plan,$run,$now,$elapsed,$stale)=@_;
     return 4 if $stale;
     return 2 if ($c->{pressure}//0)>=2 || $now<($c->{hold}//0);
     return 3 if $c->{cpuHold};
+    return 6 if $c->{guardHold40};
     return 0 unless $plan && $plan->{managed30};
     my $need=$plan->{reserve30};
     my $budget=$c->{budget}//0;
@@ -570,6 +573,7 @@ sub trace20 {
         $v->{phase}=$phase;$v->{post}=$now;
     }elsif($phase==2 && $v && $v->{phase}==1 && $v->{client}==$root && $v->{session} eq $session){
         $v->{phase}=2;$v->{go}=$now;
+        $v->{solo40}=1 if $meta->{solo40};
         $v->{fallback30}=1 if $meta->{plan30} && $meta->{plan30}{fallback30};
     }else{
         return if $v && $v->{phase}<=2;
@@ -600,13 +604,13 @@ sub trace20 {
 
 
 sub gate {
-    my $p=shift; return unless $path{$p} && -d $base;
+    my $p=shift; return unless ($path{$p} || $bridge40) && -d $base;
     my $raw=''; my $buf;
-    while (my $n=read(STDIN,$buf,65536)) {
+    while (!$bridge40 && (my $n=read(STDIN,$buf,65536))) {
         $raw.=$buf;
         if(length $raw>8388608){eval { lifecycle19({},'Unknown') } if $p eq 'google';return}
     }
-    my $in=eval {$json->decode($raw)};
+    my $in=$bridge40 ? $bridge40->{event} : eval {$json->decode($raw)};
     if(ref $in ne 'HASH'){eval { lifecycle19({},'Unknown') } if $p eq 'google';return}
     my $g=$p eq 'google';
     my $ev=($g?$in->{hookEventName}:$in->{hook_event_name})//'';
@@ -620,7 +624,7 @@ sub gate {
     my $name=($g?$t->{name}:$t->{tool_name})//'';
     my $inp=($g?$t->{args}:$t->{tool_input})//{};
     my $cmd=ref $inp eq 'HASH' ? ($inp->{CommandLine}//$inp->{command}//$inp->{cmd}//'') : '';
-    my $kind=$pre?task_kind($name,$cmd):'';
+    my $kind=$pre?($bridge40?$bridge40->{kind}:task_kind($name,$cmd)):'';
     # Discard the original text after classification. Adaptive records only use fixed enums.
     my $family='build';
     if ($kind eq 'build') {
@@ -633,7 +637,7 @@ sub gate {
     my $match=defined $id && !ref $id && length $id;
     my $token=sha256_hex(encode('UTF-8',join("\0",$p,$sid,($match?$id:"anon-$$-".time))));
     my $meta;
-    if($match && defined($sid) && !ref($sid) && length($sid) && length($sid)<=512){
+    if(!$bridge40 && $match && defined($sid) && !ref($sid) && length($sid) && length($sid)<=512){
         my $agentid=$p eq 'claude' ? ($in->{agent_id}//$sid) : $sid;
         my $rootid=$g ? ($in->{rootConversationId}//$sid) : $sid;
         $rootid=$sid if ref($rootid)||!length($rootid)||length($rootid)>512;
@@ -669,8 +673,8 @@ sub gate {
     }
     my $start=clock_gettime(CLOCK_MONOTONIC);
     my $first=1;my $solo30;
-    my $limit=WAIT16;
-    if ($pre && $kind) {
+    my $limit=$bridge40?$bridge40->{limit}:WAIT16;
+    if ($pre && $kind && !$bridge40) {
         my $handler=eval{pre16(obj($path{$p}),$p)};
         my $seconds=$handler ? $handler->{timeout} : undef;
         if(defined $seconds && $seconds=~/^\d+$/ && $seconds<CLIENT16){
@@ -686,7 +690,8 @@ sub gate {
         my $age=$now-((stat("$base/control.json"))[9]//0);
         my $fresh=$age>=-1 && $age<18;
         my $elapsed16=clock_gettime(CLOCK_MONOTONIC)-$start;
-        my $live=($ctl->{on}//0) && $fresh && (!exists $ctl->{links} || ($ctl->{links}{$p}//0)==1);
+        my $linked=$bridge40 ? allowed40($ctl,$bridge40->{id}) : (!exists $ctl->{links} || ($ctl->{links}{$p}//0)==1);
+        my $live=($ctl->{on}//0) && $fresh && $linked;
         my $plan=$pre?plan30($meta,$ctl,$p):undef;
         # A small command exits before the managed queue branch. Record its
         # actual arrival budget as well, even though it takes no slot.
@@ -735,7 +740,7 @@ sub gate {
                 if(!keys %$run && ($q->{ramp}//0)<$now){$q->{next}=0}
             }
         } elsif ((!$live && ($first || $fresh)) || !$kind || exists $run->{$token}) {
-            if(delete $wait->{$token}){$stats->{bypassed}++;$dirty=1}
+            if(delete $wait->{$token}){$stats->{bypassedMs40}+=int(1000*$elapsed16);$stats->{bypassed}++;$dirty=1}
             if($live && !$kind){$stats->{light}++;$q->{light}++;$dirty=1}
         } else {
             my $slot=$wait->{$token}//={at=>$now,app=>$p,type=>$kind,seq=>++$q->{counter},pid=>$$,mq16=>1,max16=>$limit};
@@ -757,8 +762,8 @@ sub gate {
             my $cpuBlocked=$cpuFresh && $ctl->{cpuHold};
             $slots=1 if $ctl->{joint15} && (!$cpuFresh || $ctl->{cpuSingle});
             my $stale=!$fresh || ($ctl->{wait16} && (!$cpuFresh || $pressure<1 || ($ctl->{cpuPct}//-1)<0));
-            my $blocked=$pressure>=2 || $now<$hold || $cpuBlocked || $stale;
-            if($blocked||keys(%$run)||!$plan){undef $solo30}
+            my $blocked=$pressure>=2 || $now<$hold || $cpuBlocked || $stale || $ctl->{guardHold40};
+            if($blocked||keys(%$run)||!$plan||$now<($q->{next}//0)){undef $solo30}
             else{$solo30//=$elapsed16}
             my $reason=reason30($ctl,$plan,$run,$now,defined($solo30)?$elapsed16-$solo30:0,$stale);
             $blocked=1 if $reason==1;
@@ -772,6 +777,7 @@ sub gate {
             my $spawn=$kind eq 'agent';
             my $ready=!$blocked && $now>=($q->{next}//0) && (!$spawn || $now>=($q->{spawnNext}//0));
             my ($head)=sort { $wait->{$a}{seq} <=> $wait->{$b}{seq} } keys %$wait;
+            $slot->{other40}=1 if ($reason!=1 && $reason!=0) || $head ne $token || keys(%$run) || $now<($q->{next}//0);
             if ($ready && $head eq $token && scalar(keys %$run)<$slots) {
                 delete $wait->{$token};
                 my $tracked=$kind eq 'build' && $match;
@@ -795,21 +801,24 @@ sub gate {
                 $q->{spawnNext}=$now+6 if $spawn;
                 $stats->{$spawn?'subagent':'heavy'}++;
                 if ($slot->{queued}){
+                    $meta->{solo40}=1 if $meta && $slot->{budget40} && !$slot->{other40};
                     $stats->{cpuResumed}++ if $slot->{cpu15};$stats->{resumed}++;$stats->{recovered}++ if $slot->{pressure};
-                    record_wait($stats,int(1000*($now-$slot->{at})));
+                    record_wait($stats,int(1000*$elapsed16));
                     $q->{resumed}++;$q->{recovered}++ if $slot->{pressure}}
                 $q->{started}++;$dirty=1;
                 $q->{last}={app=>$p,at=>int($now),type=>$kind,delay=>int($now-$slot->{at})};
             } elsif ($elapsed16>=$limit) {
-                my $reason=$stale?'Sensor':$pressure>=2||$now<$hold?'Memory':$cpuBlocked?'CPU':'Slot';
+                my $reason=$stale?'Sensor':$pressure>=2||$now<$hold?'Memory':$cpuBlocked?'CPU':$ctl->{guardHold40}?'Foreground':'Slot';
+                $stats->{expiredMs40}+=int(1000*$elapsed16);
                 $stats->{"expired$reason"}++;$stats->{expired}++;
                 delete $wait->{$token}; $q->{expired}++; $dirty=1;
                 $reject="still waiting for resources after $limit seconds ($reason)";
 
             } else {
                 $plan->{reason30}||=5 if $plan && $first;
-                if($reason==1){$slot->{forecast30}=1;$slot->{need30}=$plan->{reserve30}}
+                if($reason==1){$slot->{budget40}=1;$slot->{forecast30}=1;$slot->{need30}=$plan->{reserve30}}
                 else{delete $slot->{forecast30};delete $slot->{need30}}
+                if($ctl->{guardHold40}&&!$slot->{guard40}){$stats->{guardWait40}++;$slot->{guard40}=1;$dirty=1}
                 if(!$slot->{queued}){$stats->{queued}++;$q->{queued}++;$slot->{queued}=1;$dirty=1}
                 if($cpuBlocked&&!$slot->{cpu15}){$stats->{cpuQueued}++;$slot->{cpu15}=1;$dirty=1}
                 if(($pressure>=2||$now<$hold)&&!$slot->{pressure}){$stats->{pressureQueued}++;$slot->{pressure}=1;$dirty=1}
@@ -824,10 +833,49 @@ sub gate {
             eval { trace20($p,$ctl,$meta,$phase) };
         }
         if ($reject) {deny($p,$reject);return}
+        if($bridge40 && $done){
+            $bridge40->{decision}=$pre?($live?'pass':'bypass'):'closed';
+            $bridge40->{wait}=int(1000*$elapsed16);
+        }
         return if $done;
         $first=0;
         sleep (($ctl->{pressure}//0)>=2?0.85:(keys %$wait>5?0.55:0.20));
     }
+}
+
+# A cooperative client owns both halves of its call. No executable, command
+# arguments, arbitrary plugin path or session transcript cross this boundary.
+sub allowed40 {
+    my ($c,$id)=@_;
+    return ref($c->{adapters40}) eq 'ARRAY' && scalar grep {$_ eq $id} @{$c->{adapters40}};
+}
+sub bridge40 {
+    my ($id)=@_;
+    die unless defined($id) && $id=~/\A[a-z][a-z0-9-]{1,30}\z/ && !$path{$id};
+    my $raw='';
+    while(my $n=read(STDIN,my $part,4097)){ $raw.=$part;die if length($raw)>4096 }
+    my $r=$json->decode($raw);
+    die unless ref($r) eq 'HASH' && !grep { !/\A(?:v|event|call|work|maxWait)\z/ || ref $r->{$_} } keys %$r;
+    die unless ($r->{v}//'') eq '1' && ($r->{call}//'')=~/\A[a-zA-Z0-9_.-]{1,96}\z/;
+    my $phase=$r->{event}//'';
+    die unless $phase=~/\A(?:before|after|failed)\z/;
+    my $limit=$r->{maxWait}//WAIT16;
+    die unless $limit=~/\A[1-9]\d{0,4}\z/ && $limit<=WAIT16;
+    my $pre=$phase eq 'before';
+    my $work=$r->{work}//'';
+    die if $pre && $work!~/\A(?:heavy|light)\z/;
+    my $ctl=obj("$base/control.json");
+    return {decision=>'bypass'} if $pre && (!$ctl->{on} || !allowed40($ctl,$id));
+    $bridge40={id=>$id,decision=>'bypass',limit=>$limit,kind=>($work eq 'heavy'?'build':''),
+      event=>{hook_event_name=>$pre?'PreToolUse':$phase eq 'failed'?'PostToolUseFailure':'PostToolUse',
+      session_id=>$id, tool_use_id=>$r->{call}, tool_name=>'Bridge'}};
+    gate('community');
+    return {decision=>$bridge40->{decision},waitMs=>0+($bridge40->{wait}//0)};
+}
+if (($action//'') eq 'bridge') {
+    my $r=eval{local $SIG{ALRM}=sub{die};alarm(WAIT16+60);my $out=bridge40($provider);alarm 0;$out};
+    print $json->encode($r||{decision=>'error'}),"\n";
+    exit 0;
 }
 
 if (($action//'') eq 'hook') {

@@ -6,7 +6,7 @@
 2. Press ⌘ Space, open MacQueue and click **MQ**. On a fresh install choose **Enable scheduling** and review any client prompts.
 3. **Claude Code and Antigravity** · At launch, MacQueue backs up and extends its standard 540-second hooks. Save work and restart the clients so they read the new timeouts. Custom limits and disabled integrations are preserved.
 4. **Codex** · An existing connection keeps its original eight-minute wait to preserve the approved hook. When idle, choose **MQ → Settings → Extend Codex**. Review the changed hook in **Codex Settings → Hooks**, then start a new conversation. New installs can go straight to the hook review.
-5. Open **7-day report** to check how many requests waited eight minutes or longer, how many resumed, and what was limiting the Mac at timeout. The latest reports include a breakdown by client. Older versions lack reason counters.
+5. Open **Review & policy → Outcomes → Full 7-day report** to check how many requests waited eight minutes or longer, how many resumed, and what was limiting the Mac at timeout. The latest reports include a breakdown by client. Older versions lack reason counters.
 
 ## Predictive scheduling and Shadow Mode
 
@@ -72,7 +72,7 @@ In **7-day report**, compare category averages and peaks with their values durin
 - MacQueue now recognizes more Node build scripts, package-manager development servers, Python HTTP servers, and Docker or Podman launches. Recognized service launches go through the gate, then stagger subsequent work for eight seconds. A running service does not reserve a permanent build slot. Classification is heuristic.
 
 - Lightweight operations usually pass through. Supported heavy commands, such as builds or test suites, wait at the client's pre-tool hook. MacQueue holds the original request. It never saves commands for later execution or silently replays cancelled jobs.
-- A standard 3.2 request can wait up to **four hours**. Its client hook is configured for four hours and two minutes to leave a response margin. Earlier client limits still apply. Keep the session and MacQueue open. A timeout, restart, disconnection or cancellation can end a request. Expired calls from prior versions cannot be recovered.
+- A standard 4.0 request can wait up to **four hours**. Its client hook is configured for four hours and two minutes to leave a response margin. Earlier client limits still apply. Keep the session and MacQueue open. A timeout, restart, disconnection or cancellation can end a request. Expired calls from prior versions cannot be recovered.
 - No new heavy work starts through the managed queue during warning or critical memory pressure. Allow about 15 seconds of normal pressure. Sustained CPU saturation also holds work. CPU recovery takes eight seconds at or below 75%. Long-waiting builds resume in arrival order, one at a time. A fresh warning pauses further releases. Missing completion signals can occupy a slot for up to 30 minutes.
 - Auto starts with one heavy slot and can allow two after stable solo samples and budget checks. Additional light-agent capacity is an estimate. MacQueue does not cap RAM, automatically terminate processes, wake an app suspended by macOS or control remote inference. Use only one scheduler per hook.
 - Turning scheduling off or quitting hands waiting calls back to their clients. Check the queue before making changes.
@@ -133,4 +133,29 @@ To uninstall, let the queue drain, disconnect the clients, disable sync and logi
 - **Antigravity、Claude Code** 的标准旧钩子会自动备份并延长。保存工作后重启这两个客户端，使新配置生效。
 - **旧版 Codex** 保留原来的 8 分钟上限，以免现有授权失效。在空闲时点击 **设置 → 延长 Codex 等待**，再到 Codex 设置 → Hooks 审核并开启新会话。
 - 标准新配置在原会话内最长等待 4 小时。系统压力消退后自动按序放行，客户端可能更早结束。已取消、已超时或已断开的请求不会重放。请保持客户端和 MacQueue 运行。
-- 点击 **近 7 天报告** 查看长等待放行、超时与断开记录。原有同步配置保留。此测试版未经 Developer ID 签名或 Apple 公证，macOS 可能拦截安装。
+- 点击 **回放与策略 → 调度效果 → 完整七天报告** 查看长等待放行、超时与断开记录。原有同步配置保留。此测试版未经 Developer ID 签名或 Apple 公证，macOS 可能拦截安装。
+
+## Review & policy in 4.0
+
+**Replay** requires Resources and Local stats. A transition into memory warning, critical pressure or sustained CPU hold opens an event. Use Flag lag now for a slowdown the sensors missed. Select an event and drag the slider. The line shows CPU and the strip shows memory pressure. A rising worker footprint, overlap and a high five-minute floor are different clues. Inspect the task view on the source Mac for details. The built-in Python groups cover the three supported clients. A named group can be an estimate. Never add its footprint to an overlapping task.
+
+Readings are sampled about every two seconds. An event includes up to one minute before and two minutes after the trigger. Nearby alerts share a replay. Sleep, a gap over five seconds or pausing observation can shorten it. Up to 12 recent replays stay local. Clear replays also resets matched comparisons and leaves daily counters in place.
+
+**Outcomes** summarizes seven local calendar days as data becomes available. The full report including previously paired devices is under Outcomes → Full 7-day report. Resumed share divides releases by resolved waits including timeouts, bypasses and lost waiters. Total wait covers recorded releases, bypasses and expirations. Older versions lack duration for bypasses and expirations. Open or lost requests have no final duration. A forecast-only delay warrants review when an eligible measured task was predicted heavy, waited only on its own memory forecast and peaked below 384 MiB.
+
+Matched comparisons need Task tracking and Task predictions. Only a managed call observed near arrival can start a non-overlapping 60-second window. The same client and task category must have similar initial headroom (1 GiB bands capped at 9 GiB), CPU (25-point bands) and pressure in both modes. Each group's two means receive equal weight, the smaller sample count. At least three matched pairs are needed. Up to 1024 recent windows are retained. The comparison describes association only.
+
+**Policy** defaults to Balanced. In Auto, Responsive, Balanced and Throughput use progressively smaller reserves and restrict pairing at 45%, 60% and 70% CPU. Throughput still requires known costs for pairing. A risky measured completion can add 384 MiB to the reserve, capped at 2 GiB. An eligible stable solo completion after cooldown can reduce the buffer by 128 MiB. Changes are spaced at least one minute apart. Reset learning clears the extra reserve. Pressure holds, single release after long waits and the two-slot safety ceiling still apply. Manual mode keeps its limit and sensor protections.
+
+Foreground protection is opt-in. Supported frontmost apps include Zoom, Teams, FaceTime, Final Cut Pro, Photoshop, OBS and other entries in Policy40.h. Switching away keeps the reserve for up to 12 seconds. For browser calls or background recording use the 30-minute timer. Protection adds 1–4 GiB of reserve, restricts new heavy calls to one slot and waits when CPU reaches 65% or headroom falls below the reserve. A focus hold releases after CPU drops below 55% and headroom exceeds the reserve by at least 256 MiB, or when protection ends, subject to ordinary queue rules. The timer ends at quit.
+
+**Adapters** opens the allowlist and a local protocol guide. See [ADAPTERS.md](ADAPTERS.md) for an example. No client is automatically installed.
+
+## 4.0 回放与策略
+
+- **压力回放** 需要开启资源监测和运行记录。内存告警、持续 CPU 暂缓或手动标记触发记录。拖动时间滑块对比最多前 60 秒与后 120 秒。相邻告警合并，休眠、暂停或超过 5 秒的间断可能缩短记录。最多保留近七天 12 段。分组和任务读数有重叠，不能相加。空队列不代表没有工作。清除回放会移除对照，保留每日计数。
+- **调度效果** 可打开完整七天报告。恢复率为放行数除以放行、超时、直通退出和失联之和。等待时长不含未结束和失联。仅因自身预测预算排队，实测有效且低于 384 MiB 的重预测会标成值得复核。该提示无法证明当时能安全提前启动。
+- 开启追踪和预测后，按相同客户端、任务类别、起始内存压力、可用内存和 CPU 区间匹配影子与调度模式，比较互不重叠的 60 秒区间内告警秒数。至少三对才显示对照。样本最多 1024 个，无法证明因果。
+- **调度策略** 默认平衡。智能模式下，流畅优先、平衡、效率优先的并行 CPU 阈值分别为 45%、60%、70%。仍需成本已知且有余量，最多并行两个重任务。经历压力的有效完成样本可追加 384 MiB 预留，最多 2 GiB。冷却后稳定独立样本可减去 128 MiB，每分钟最多调整一次。重置学习可清除追加量。
+- **前台保护** 默认关闭。识别支持的前台会议或创作应用，离开后最多保留 12 秒。浏览器会议、后台录制可用 30 分钟专注计时。保护期间额外预留 1–4 GiB，只放行一个重任务。CPU 达 65% 或可用量低于预留会暂缓。CPU 低于 55% 且余量高出预留至少 256 MiB，或保护结束后继续按普通队列规则判断。退出时结束计时。
+- **社区接入** 默认关闭。添加适配器标识后，客户端仍需实现接入协议。详见 [接入文档](ADAPTERS.md)。

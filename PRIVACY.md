@@ -1,10 +1,14 @@
 # MacQueue privacy policy
 
-3.2 Public Beta · Effective December 18, 2026 · 简体中文见下方
+4.0 Public Beta · Effective December 19, 2026 · 简体中文见下方
 
 MacQueue runs on your Mac. A fresh install has no account, telemetry, analytics SDK, automatic update traffic or report upload destination. The project maintainers receive no automatic usage or diagnostic reports. This policy describes the MacQueue app. Your operating system, agent clients and websites have their own data practices.
 
 ## Local processing
+
+- With Resources and Local stats enabled, review-v40.json holds local replay samples, daily counters and comparison windows. Each event covers up to 60 seconds before and 120 seconds after a trigger. Replays hold times, numeric resource readings, category codes, queue counts and the largest inferred task class. No task names, process IDs or call identifiers are in this file. The app retains up to 12 events and 1024 comparison windows from the last seven days while recording. Clear replays removes snapshots and comparisons. Existing daily counters remain. Pausing recording or quitting does not delete stored files.
+- Foreground protection is off by default. When enabled it compares the frontmost application bundle ID locally to a built-in list. Only the category can appear in local replays. No window title, screen content, audio or camera is read. The optional timer ends at quit.
+- Community adapters are disabled by default. Allowed labels stay in preferences and local control state. The protocol accepts work type, opaque call ID and lifecycle fields. The queue stores a digest, timing and shared category. The client runs separately and may have its own data practices. Replay records, comparison windows, learned buffers and adapter labels are excluded from report sync. Existing aggregate system and queue readings can reflect this activity.
 
 - Resource monitoring reads process names and relationships, identifiers, CPU, memory and activity counters. The app uses these readings to identify sustained memory use and to decide when to let a task start.
 - Integrated clients send local hook events. The hook processes command text, working context and session information locally to classify calls and match processes. The task cache can include PIDs, timestamps, aliases, a short session suffix, a restricted Python script basename and keyed digests. Learning uses local samples. The app does not add raw commands, task outputs, prompts, code or project paths to reports.
@@ -24,7 +28,11 @@ Turn off daily checks in Settings → About. To remove local data, let the queue
 
 # MacQueue 隐私政策
 
-3.2 公开测试版 · 2026 年 12 月 18 日起生效
+4.0 公开测试版 · 2026 年 12 月 19 日起生效
+
+开启资源监测和运行记录后，review-v40.json 保存本机压力片段、每日计数和对照区间。每段最多覆盖事件前 60 秒和后 120 秒，包含时间、数值读数、分组、队列和最大匹配任务的类型。无任务名称、进程号或调用标识。记录期间只保留近七天最多 12 个事件和 1024 个对照区间。「清除回放」移除片段与对照，保留每日计数。暂停或退出不会删除旧文件。
+
+自动前台保护默认关闭。开启后仅在本机比对前台应用标识，回放只记类别，不读取窗口标题、屏幕、音频和摄像头。专注计时退出时结束。社区接入默认关闭，允许列表仅保存在本机。队列记录摘要、时间和共用类别。第三方客户端有自己的数据政策。回放、对照区间、学习追加量和允许列表不参与同步。已配置的设备汇总仍可能体现这些活动。
 
 新安装默认离线运行，无需注册，不含遥测或分析 SDK，没有报告上传目标。维护者不会自动收到使用情况或诊断数据。系统、客户端和网站有各自的数据处理方式。
 

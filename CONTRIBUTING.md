@@ -13,3 +13,5 @@ For sensitive concerns, read [SECURITY.md](SECURITY.md). GitHub issues and pull 
 ## 中文
 
 欢迎提交小修复、回归样例、翻译和文档。请在分支上修改，运行相关测试，说明验证步骤，再向 main 提交 PR。开发版与正式版共用本机配置，建议先跑隔离测试。请保持默认离线、任务明细留在本机，使用虚构数据，不要提交密钥、报告、路径或个人信息。贡献按 MIT 许可提供。
+
+To add a client, start with [the local protocol](ADAPTERS.md) and [its integration tests](BridgeTests.cjs). A new client must remain opt-in. Never hardcode your report destination, credentials or a private installation path.

@@ -28,11 +28,11 @@
     if(!v || !val(v,@"mode30")){
         hint.stringValue=MQText(@"Select a task to compare its prediction and sampled peak. Matching uses client ancestry, start time and type. An asterisk marks an RSS estimate. A paired return alone does not prove success.",@"点选任务可对照预测和实测峰值。归属依据为客户端进程树、启动时间和任务类型。* 表示驻留内存估算，配对回传不代表执行成功。");
     }else{
-        NSArray *reasons=@[val(v,@"managed30")?MQText(@"within limits",@"符合规则"):MQText(@"light command",@"轻任务直通"),MQText(@"memory budget",@"内存预算不足"),MQText(@"pressure or settling",@"内存压力或恢复期"),MQText(@"CPU busy",@"CPU 繁忙"),MQText(@"stale sensors",@"采样过期"),MQText(@"queue or slot",@"排队或名额")];
+        NSArray *reasons=@[val(v,@"managed30")?MQText(@"within limits",@"符合规则"):MQText(@"light command",@"轻任务直通"),MQText(@"memory budget",@"内存预算不足"),MQText(@"pressure or settling",@"内存压力或恢复期"),MQText(@"CPU busy",@"CPU 繁忙"),MQText(@"stale sensors",@"采样过期"),MQText(@"queue or slot",@"排队或名额"),MQText(@"foreground protection",@"前台保护")];
         long long predicted=val(v,@"estimate30"),samples=val(v,@"samples30");
         NSString *value=predicted?FORMAT(MQText(@"Peak forecast %lld MiB · Reserve %lld MiB · %lld samples",@"预测峰值 %lld MiB · 预留 %lld MiB · %lld 个样本"),predicted,val(v,@"reserve30"),samples):FORMAT(MQText(@"Learning · %lld / 2 previous measurements",@"学习中 · 此前有效样本 %lld / 2"),samples);
         NSString *err=predicted&&val(v,@"scored30")?FORMAT(MQText(@" · Actual − forecast %+lld MiB",@" · 实测减预测 %+lld MiB"),val(v,@"peak")-predicted):@"";
-        hint.stringValue=FORMAT(@"%@  ·  %@  ·  %@  ·  %@ %lld MiB\n%@    %@%@",val(v,@"mode30")==1?MQText(@"Shadow Mode",@"影子模式"):MQText(@"Scheduling",@"自动调度"),[self decision30:v],reasons[MIN(5LL,val(v,@"reason30"))],MQText(@"Budget",@"当时预算"),val(v,@"budget30"),value,val(v,@"peak")?FORMAT(MQText(@"Sampled peak %lld MiB",@"实测峰值 %lld MiB"),val(v,@"peak")):MQText(@"No peak yet",@"尚无峰值"),err);
+        hint.stringValue=FORMAT(@"%@  ·  %@  ·  %@  ·  %@ %lld MiB\n%@    %@%@",val(v,@"mode30")==1?MQText(@"Shadow Mode",@"影子模式"):MQText(@"Scheduling",@"自动调度"),[self decision30:v],reasons[MIN(6LL,val(v,@"reason30"))],MQText(@"Budget",@"当时预算"),val(v,@"budget30"),value,val(v,@"peak")?FORMAT(MQText(@"Sampled peak %lld MiB",@"实测峰值 %lld MiB"),val(v,@"peak")):MQText(@"No peak yet",@"尚无峰值"),err);
     }
     if(!v){
         outcome.stringValue=MQText(@"Select a task for its local session suffix, process IDs and call evidence.",@"点选任务查看本机会话尾号、进程编号和调用证据。");

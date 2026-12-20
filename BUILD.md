@@ -1,12 +1,19 @@
-# MacQueue 3.2 Public Beta · Build 27
+# MacQueue 4.0 Public Beta · Build 28
 
 Use an ordinary macOS account with Apple Command Line Tools. Node.js is used by the scheduling tests. The app itself is native and uses the system Perl interpreter for its hooks.
 
 - Run `zsh test.zsh` for per-role trends and safeguards, classification, admission, resource accounting, persistence, mock Drive and local Git, long waits and queue recovery. The long-wait checks use an accelerated clock.
 - Run `zsh test-recovery.zsh` to observe two temporary child processes for a little over one minute. The test checks both identities, requests SIGTERM only for the quiet fixture and leaves the one holding a socket to exit by itself. Run this test separately when there is time to let both children finish.
-- Run `zsh build.sh` to build the universal app in `build/`. Run `zsh package.zsh` for the local beta installer in `dist/`. The test signing identity is ad hoc. Developer ID packaging requires the credentials specified in `package.zsh`.
+- Run `zsh build.sh` to build the universal app in `build/`. Run `zsh package.zsh` for the local beta installer in `dist/`. The test signing identity is ad hoc.
 
-## Public Beta 3.2
+## 4.0 modules
+
+- Review40.h stores only allowlisted numeric replay and outcome data under the user's support folder. Workspace40.h builds the four native views. Timeline40.h draws the pressure strip and CPU line.
+- Policy40.h handles foreground categories and profile choices. Learning.h adjusts the local penalty and known pair budgets. Agent.pl checks active reservations under the jobs lock. See [the adapter protocol](ADAPTERS.md) for the external entry point.
+- ReviewTests.m covers matched windows, replay continuity, redaction, policy and learning. BridgeTests.cjs covers the real Perl entry point, disconnection and mixed native queues. Both are included in test.zsh. For release checks run all four focused test scripts. Keep the test Mac awake during test-restart.zsh. A sampling gap over ten seconds invalidates the observation.
+- Package with zsh package.zsh. The local ad hoc app seal has no publisher identity. The installer is not Developer ID signed or notarized. No Apple account is needed.
+
+## Public Beta 4.0
 
 - The app requires macOS 13 or newer. Build with current Apple Command Line Tools. The application uses native frameworks and the system Perl. The tests also use Node.js and Python 3.
 - Run `zsh test.zsh` to include offline update tests. Run `zsh test-mode21.zsh` and `zsh test-predict30.zsh` for isolated task fixtures. `zsh test-restart.zsh` opens a disposable test app. No cloud accounts or private credentials are needed for these tests.

@@ -7,9 +7,9 @@
 h1{font-size:31px;letter-spacing:-.7px;margin:0}h2{font-size:20px;margin:0 0 12px}p{margin:8px 0}section{padding:22px 26px;margin:20px 0;border:1px solid var(--line);background:var(--card);border-radius:17px}code{font-size:13px;color:var(--muted);overflow-wrap:anywhere}li{padding-left:4px;margin:8px 0}ol,ul{padding-left:22px}a,b{color:var(--teal)}small,footer,.sub{color:var(--muted)}table{width:100%;border-collapse:collapse}td,th{padding:11px 8px 11px 0;vertical-align:top;border-top:1px solid var(--line);text-align:left}th{white-space:nowrap}summary{font-weight:600;cursor:pointer}summary::marker{color:var(--teal)}details{border-top:1px solid var(--line);padding:11px 0}details p{font-size:15px;color:var(--muted)}.lead{margin:16px 0 23px;font-size:18px}footer{font-size:14px}
 </style>
 <header><svg width="54" height="54" viewBox="0 0 54 54" aria-hidden="true"><rect width="54" height="54" rx="14" fill="#075367"/><path d="M14 15h26M14 27h18M14 39h9" fill="none" stroke="white" stroke-width="6" stroke-linecap="round"/><path d="M33 38l4 4 8-10" fill="none" stroke="#60ecc7" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-<div><h1>MacQueue</h1><small>3.2 公开测试版　·　macOS 13 及以上　·　Intel 与 Apple 芯片</small></div></header>
+<div><h1>MacQueue</h1><small>4.0 公开测试版　·　macOS 13 及以上　·　Intel 与 Apple 芯片</small></div></header>
 <p class="lead">继续使用熟悉的编程助手。轻任务直接通过，新的重任务在 CPU 持续繁忙或内存紧张时排队。首次安装只在本机运行，无需注册账号。默认语言为英文。点击面板底部的「中文」或「English」可随时切换。</p>
-<section><h2>关于 MacQueue 3.2</h2><p>打开「设置 → 关于」查看更新、反馈与源码。自动检查默认关闭，检查仅读取 GitHub 公开文件，不会自动安装。反馈需自行提交，请勿包含任何隐私信息。</p><p><a href="Privacy.html">Privacy · 隐私政策</a>　<a href="License.html">MIT License</a>　<a href="Disclaimer.html">Disclaimer · 免责声明</a></p></section>
+<section><h2>回放与策略</h2><p>开启资源监测与运行记录。压力回放最多保留告警、CPU 暂缓或手动标记前 60 秒和后 120 秒。拖动滑块查看读数。回放只在本机保存。</p><p>「调度效果」内可打开完整七天报告。两种模式至少各有三段相似的 60 秒观测才显示对照。告警时长变化无法证明因果。</p><p>智能策略默认平衡。可选前台创作或会议保护，后台录制可开 30 分钟专注计时。社区接入只允许实现本机协议的客户端。两项默认关闭。</p></section><section><h2>关于 MacQueue 4.0</h2><p>打开「设置 → 关于」查看更新、反馈与源码。自动检查默认关闭，检查仅读取 GitHub 公开文件，不会自动安装。反馈需自行提交，请勿包含任何隐私信息。</p><p><a href="Privacy.html">Privacy · 隐私政策</a>　<a href="License.html">MIT License</a>　<a href="Disclaimer.html">Disclaimer · 免责声明</a></p></section>
 <section><h2>3.1 新增功能</h2><p>打开「任务与资源 → 任务 → 预测统计」查看今天的结果。「七天报告」按影子模式和自动调度分别统计每天和七天的结果。Antigravity 的 Python 调用单列，合计只算一次。升级时沿用原有学习记录，新统计从升级后开始。</p><p><b>预测覆盖率</b>是有效观测中，在任务到达时已有预测的比例。以 384 MiB 为重任务分界，预测值不含安全余量。已有预测的实测轻任务中，预测为重的是误判。已有预测的实测重任务中，预测为轻的是漏判。<b>重任务命中</b>以所有实测重任务为分母，包括尚无预测的任务。另列实测达到 4 GiB 的任务，区分提前识别为重和预测也达到 4 GiB。采样不足、归属冲突、失败和只有 RSS 估算的调用不计分。无分母显示「—」。结果只代表成功观测到的调用。</p><p><b>应用内部</b>将语言服务器、渲染等常驻组件与 Python 和其他工作进程分开。常驻下限取连续五分钟组件合计物理内存占用的最低读数。首要角色已含在合计中。提示阈值为物理内存的八分之一，最低 1 GiB，最高 4 GiB。16 GiB 机型为 2 GiB。采样中断超过十秒或足迹数据不完整会重新计时。若工作进程很小而常驻偏高，可检查闲置工作区。常驻偏高无法证明泄漏或可回收量，诊断不会自动结束进程。</p></section>
 <section><h2>第一次使用</h2>
 <ol><li>安装后按 <b>⌘ 空格</b>，搜索 MacQueue 并打开。菜单栏出现 <b>MQ</b>。如果已有旧版，请先等候队列清空，正常退出旧版再升级。</li>
@@ -44,7 +44,7 @@ h1{font-size:31px;letter-spacing:-.7px;margin:0}h2{font-size:20px;margin:0 0 12p
 <p class="sub">面板显示上限，实际放行还要检查每对任务的成本。重置学习不会取消当前任务或清除冷却时间。关闭「运行记录」会同时暂停学习和报告同步，智能模式退回一项。升级时保留手动选择。</p></section>
 <section><h2>能管到哪些操作？</h2>
 <p>只调度客户端实际发给本机钩子的工具请求。查看文件和常规单文件测试通常直接执行，构建、全量测试、浏览器自动化等按命令格式识别。子 Agent 和缺少编号的重任务只能错开启动。调度不会自动暂停或结束正在运行的进程，也不会重放任务或跳过客户端审批。</p>
-<p>3.2 的标准钩子最长等待 <b>4 小时</b>，客户端设为 4 小时 2 分钟，留出返回结果的时间。超过 8 分钟原请求继续排队。内存、CPU 恢复稳定后，长时间等待的构建按顺序逐个放行，启动之间留出短暂间隔。内存一直处于警告或危急时，不会强行启动重任务。</p>
+<p>4.0 的标准钩子最长等待 <b>4 小时</b>，客户端设为 4 小时 2 分钟，留出返回结果的时间。超过 8 分钟原请求继续排队。内存、CPU 恢复稳定后，长时间等待的构建按顺序逐个放行，启动之间留出短暂间隔。内存一直处于警告或危急时，不会强行启动重任务。</p>
 <p>保持 MacQueue 和原会话运行。断开、取消、超时或已结束的会话无法自动恢复，不会保存或重放命令。客户端可能提前结束等待。缺少结束回调时名额最多占用 30 分钟。关闭调度或正常退出会把等待中的请求交回客户端，请先等队列清空。</p>
 <p><b>从旧版升级</b>　打开 MacQueue 后，Antigravity 和 Claude Code 的标准 540 秒旧配置自动备份并延长。保存工作并重启这两个客户端，让新配置生效。自定义设置保留。已连接 Codex 时，等队列清空后点「设置 → 延长 Codex 等待」，在 Codex 设置 → Hooks 审核变更，再开新会话。在此之前旧版 Codex 仍限 8 分钟。</p>
 <p>菜单显示当前最长等待。近 7 天报告会按应用显示长等后恢复及超时次数。超时原因按最后观察到的限制分类，旧版数据无此明细。断开可能在下一次回调时才计入。</p>

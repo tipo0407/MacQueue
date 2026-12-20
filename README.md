@@ -4,13 +4,30 @@
 
 MacQueue is an open-source macOS menu bar app. It learns the memory peaks of repeated local commands, previews which calls would wait, and can queue supported work until CPU and memory pressure ease.
 
-[**Download 3.2 Public Beta · macOS installer**](https://github.com/tipo0407/MacQueue/raw/8688f31b7c14b7a56d2f8080005685c1341fee6d/downloads/MacQueue-3.2-Public-Beta.pkg)　·　[Releases](https://github.com/tipo0407/MacQueue/releases)　·　[SHA-256](SHA256SUMS.txt)　·　[中文](#中文)
+[**Download 4.0 Public Beta · macOS installer**](https://github.com/tipo0407/MacQueue/releases/download/v4.0/MacQueue-4.0-Public-Beta.pkg)　·　[Releases](https://github.com/tipo0407/MacQueue/releases)　·　[SHA-256](SHA256SUMS.txt)　·　[中文](#中文)
 
 macOS 13+　·　Apple silicon & Intel　·　English & 简体中文　·　[MIT](LICENSE)　·　No account required
 
 <img src="preview.png" width="338" alt="Shadow Mode preview for three integrated apps"> <img src="about.png" width="338" alt="Optional update checks, public feedback and privacy settings">
 
 *Example readings. Daily update checks are off on a fresh install.*
+
+## What made my Mac slow?
+
+Open **MQ → Review & policy**. Move the slider across a pressure event to compare CPU, memory and queued work. A high app baseline calls for a different response than several builds starting together. If a task cannot be identified reliably, MacQueue says so.
+
+<img src="replay.png" width="650" alt="Example pressure replay with a memory warning and overlapping tasks">
+
+*Illustrative data. Replay and matched comparisons stay on this Mac.*
+
+| Page | What you can do |
+|---|---|
+| Replay | Inspect up to one minute before a warning and two minutes afterwards. Flag lag manually. |
+| Outcomes | Check resolved waits, timeouts and questionable forecasts. Compare similar starting loads across Shadow Mode and Scheduling. Open the full seven-day report here. |
+| Policy | Choose a profile for Auto, protect foreground calls or editing work, and set a 30-minute timer. |
+| Adapters | Allow a cooperative client to join the same queue with the [v1 adapter protocol](ADAPTERS.md). |
+
+[Release notes](RELEASE.md) · [User guide](GUIDE.md) · [Privacy](PRIVACY.md) · [Contributing](CONTRIBUTING.md)
 
 ## Start with a preview
 
@@ -54,9 +71,13 @@ Source and documentation are available under the [MIT License](LICENSE). MacQueu
 
 **MacQueue 是一款开源的 macOS 菜单栏工具，协调 Claude Code、Codex 和 Antigravity 的本地重任务。** 可先在影子模式观察预测，确认效果后再开启自动调度。
 
-[**下载 3.2 公开测试版**](https://github.com/tipo0407/MacQueue/raw/8688f31b7c14b7a56d2f8080005685c1341fee6d/downloads/MacQueue-3.2-Public-Beta.pkg)　·　[使用手册](GUIDE.md#中文升级说明)　·　[隐私政策](PRIVACY.md)　·　[免责声明](DISCLAIMER.md)　·　[参与贡献](CONTRIBUTING.md)
+[**下载 4.0 公开测试版**](https://github.com/tipo0407/MacQueue/releases/download/v4.0/MacQueue-4.0-Public-Beta.pkg)　·　[使用手册](GUIDE.md#中文升级说明)　·　[隐私政策](PRIVACY.md)　·　[免责声明](DISCLAIMER.md)　·　[参与贡献](CONTRIBUTING.md)
 
 <img src="preview-zh.png" width="338" alt="影子模式示例读数"> <img src="about-zh.png" width="338" alt="更新、反馈与隐私入口">
+
+<img src="replay-zh.png" width="650" alt="压力回放示例">
+
+**MQ → 回放与策略** 可以回看告警前后的 CPU、内存和队列，标记卡顿，查看调度效果及完整七天报告，设置流畅优先、平衡或效率优先。支持前台保护和 30 分钟专注计时。社区客户端可按 [本机接入协议](ADAPTERS.md) 共享队列。回放数据仅保存在本机。
 
 *界面使用示例数据。系统要求为 macOS 13 或以上，支持 Apple 芯片和 Intel。*
 

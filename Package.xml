@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <installer-gui-script minSpecVersion="2">
-  <title>MacQueue 3.2 Public Beta</title>
+  <title>MacQueue 4.0 Public Beta</title>
   <welcome file="Welcome.html" mime-type="text/html"/>
   <license file="License.html" mime-type="text/html"/>
   <conclusion file="Done.html" mime-type="text/html"/>
@@ -10,5 +10,5 @@
   <choices-outline><line choice="default"><line choice="core"/></line></choices-outline>
   <choice id="default"/>
   <choice id="core" visible="false"><pkg-ref id="local.macqueue.menubar.package"/></choice>
-  <pkg-ref id="local.macqueue.menubar.package" version="3.2" onConclusion="none">MacQueueCore.pkg</pkg-ref>
+  <pkg-ref id="local.macqueue.menubar.package" version="4.0" onConclusion="none">MacQueueCore.pkg</pkg-ref>
 </installer-gui-script>

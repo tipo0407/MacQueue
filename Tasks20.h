@@ -60,6 +60,9 @@ static NSDictionary *traceSample20(NSDictionary *tree,NSArray *agents,NSDictiona
         NSMutableDictionary *v=[@{@"name":kind20(val(e,@"kind")),@"id":num,@"agent":e[@"ordinal"],@"group":@(val(e,@"group")),@"app":@(app),@"kind":@(val(e,@"kind")),@"lane":@(lane),@"phase":@(stale?6:phase),@"at":@((long long)number(e[@"at"])),@"mem":@0,@"cpu":@0,@"n":@0,@"py":@0,@"pids":[NSMutableArray new],@"raw":e} mutableCopy];
         if(matches(e[@"short"],@"^[a-fA-F0-9]{8}$"))v[@"short"]=e[@"short"];
         if(matches(e[@"script"],@"^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,43}\\.py$"))v[@"name"]=e[@"script"];
+        v[@"start40"]=@(val(e,@"pre"));
+        if(val(e,@"solo40")&&number(e[@"go"])>number(e[@"pre"]))
+            v[@"soloMs40"]=@(llround((number(e[@"go"])-number(e[@"pre"]))*1000));
         [tasks addObject:v];byID[num]=v;
     }
     for(NSNumber *k in peaks.allKeys)if(!byID[k])[peaks removeObjectForKey:k];

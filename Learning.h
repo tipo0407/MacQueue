@@ -18,14 +18,15 @@ static NSString *title14(NSString *s){
 }
 @interface MQLearning : NSObject {
     NSMutableDictionary *profiles,*traces;
-    long long stable,previous,backoff,swapFloor,swapTime;
+    long long stable,previous,backoff,swapFloor,swapTime,updated40;
     BOOL readOnly;
 }
 @property(nonatomic,copy) NSDictionary *costs;
-@property(nonatomic) BOOL cpuLimited;
+@property(nonatomic) BOOL cpuLimited,preview40;
 @property(nonatomic,copy) NSString *reason;
 @property(nonatomic) long long budget,headroom,swap,measured;
 @property(nonatomic) int ceiling,total;
+@property(nonatomic) long long buffer40;
 -(void)reset;
 -(void)caution:(long long)now;
 -(void)observe:(NSDictionary*)q time:(long long)now pressure:(int)p free:(long long)free swap:(long long)sw ram:(long long)ram learn:(BOOL)on;
@@ -38,6 +39,8 @@ static NSString *title14(NSString *s){
         NSDictionary *state=loadJSON(file(@"adaptive-v14.json"));
         long long now=time(NULL);
         if(val(state,@"schema")==1){
+            updated40=val(state,@"updated40");
+            if(updated40<=now && now-updated40<14*86400)self.buffer40=MIN(2048LL,val(state,@"buffer40"));
             backoff=MIN(now+600,val(state,@"backoff"));
             NSDictionary *data=Dict(state[@"profiles"]);
             for(NSString *k in data)if(class14(k)){
@@ -49,11 +52,11 @@ static NSString *title14(NSString *s){
     }return self;
 }
 -(void)save{
-    readOnly=!saveJSON(@{@"schema":@1,@"profiles":profiles,@"backoff":@(backoff)},file(@"adaptive-v14.json"));
+    readOnly=!saveJSON(@{@"schema":@1,@"profiles":profiles,@"backoff":@(backoff),@"updated40":@(updated40),@"buffer40":@(self.buffer40)},file(@"adaptive-v14.json"));
 }
 -(void)reset{
     [profiles removeAllObjects];[traces removeAllObjects];stable=0;previous=0;
-    self.total=0;self.ceiling=1;self.costs=@{};[self save];
+    self.buffer40=updated40=0;self.total=0;self.ceiling=1;self.costs=@{};[self save];
 }
 -(void)caution:(long long)now{
     backoff=MAX(backoff,now+300);stable=0;self.ceiling=1;self.costs=@{};
@@ -62,12 +65,13 @@ static NSString *title14(NSString *s){
 -(void)observe:(NSDictionary*)q time:(long long)now pressure:(int)p free:(long long)free swap:(long long)sw ram:(long long)ram learn:(BOOL)on{
     BOOL gap=!previous||now<previous||now-previous>5;
     previous=now;self.measured=now;self.headroom=free;self.swap=sw;
-    if(gap||!on){[traces removeAllObjects];stable=0;swapTime=0;}
+    if(gap||(!on&&!self.preview40)){stable=0;swapTime=0;}
+    if(gap||!on)[traces removeAllObjects];
     if(!swapTime||now-swapTime>60){swapTime=now;swapFloor=sw;}
     swapFloor=MIN(swapFloor,sw);
     BOOL growth=sw>=0 && sw-swapFloor>=128;
     BOOL risk=p!=1||free<=0||sw<0||growth;
-    if(risk||!on)stable=0;
+    if(risk||(!on&&!self.preview40))stable=0;
     else if(!stable)stable=now;
     if(on&&(growth||p>=2)&&backoff-now<60)[self caution:now];
     if(growth){swapFloor=sw;swapTime=now;}
@@ -100,8 +104,15 @@ static NSString *title14(NSString *s){
         if(!done||!val(done,@"ok")||number(done[@"at"])-number(t[@"start"])<1.5||!val(t,@"ticks"))continue;
         NSString *k=t[@"name"];NSMutableDictionary *record=[profiles[k] mutableCopy]?:[NSMutableDictionary new];
         if(val(t,@"bad")){
+            // One machine-wide penalty per incident, even when two builds overlap.
+            if(now-updated40>=60||!updated40){
+                self.buffer40=MIN(2048LL,self.buffer40+384);updated40=now;
+            }
             plus(record,@"risk",1);record[@"streak"]=@0;backoff=MAX(backoff,now+300);
         }else if(!val(t,@"shared")&&!val(t,@"congested")&&!self.cpuLimited){
+            if(self.buffer40&&now>=backoff&&now-updated40>=60){
+                self.buffer40=MAX(0LL,self.buffer40-128);updated40=now;
+            }
             plus(record,@"n",1);plus(record,@"streak",1);
             long long sample=MAX(384LL,val(t,@"peak")*3/2+192);
             record[@"cost"]=@(MAX(sample,val(record,@"cost")*9/10));
@@ -111,6 +122,7 @@ static NSString *title14(NSString *s){
     for(NSString *k in profiles.allKeys)if(now-val(profiles[k],@"updated")>14*86400){
         [profiles removeObjectForKey:k];changed=YES;
     }
+    if(updated40&&now-updated40>=14*86400){updated40=self.buffer40=0;changed=YES;}
     if(changed)[self save];
     self.budget=MAX(0LL,free-MAX(1024LL,ram/12));
     self.ceiling=1;self.total=0;self.costs=@{};
@@ -122,7 +134,7 @@ static NSString *title14(NSString *s){
             low=MIN(low,val(r,@"cost"));ready[k]=r[@"cost"];
         }
     }
-    if(!on)self.reason=MQText(@"Learning paused",@"学习暂停");
+    if(!on&&!self.preview40)self.reason=MQText(@"Learning paused",@"学习暂停");
     else if(readOnly)self.reason=MQText(@"Cannot save learning data",@"学习记录无法保存");
     else if(risk)self.reason=MQText(@"Pressure or swap increased",@"压力或交换量上升");
     else if(now<backoff)self.reason=FORMAT(MQText(@"Cooldown · %lld s remaining",@"保护期还剩 %lld 秒"),backoff-now);
