@@ -4,7 +4,7 @@
 
 MacQueue is an open-source macOS menu bar app. It learns the memory peaks of repeated local commands, previews which calls would wait, and can queue supported work until CPU and memory pressure ease.
 
-[**Download 4.0 Public Beta · macOS installer**](https://github.com/tipo0407/MacQueue/releases/download/v4.0/MacQueue-4.0-Public-Beta.pkg)　·　[Releases](https://github.com/tipo0407/MacQueue/releases)　·　[SHA-256](SHA256SUMS.txt)　·　[中文](#中文)
+[**Download 4.0 Public Beta · macOS installer**](https://github.com/tipo0407/MacQueue/releases/download/v4.0.0-beta.1/MacQueue-4.0-Public-Beta.pkg)　·　[Releases](https://github.com/tipo0407/MacQueue/releases)　·　[SHA-256](SHA256SUMS.txt)　·　[中文](#中文)
 
 macOS 13+　·　Apple silicon & Intel　·　English & 简体中文　·　[MIT](LICENSE)　·　No account required
 
@@ -71,7 +71,7 @@ Source and documentation are available under the [MIT License](LICENSE). MacQueu
 
 **MacQueue 是一款开源的 macOS 菜单栏工具，协调 Claude Code、Codex 和 Antigravity 的本地重任务。** 可先在影子模式观察预测，确认效果后再开启自动调度。
 
-[**下载 4.0 公开测试版**](https://github.com/tipo0407/MacQueue/releases/download/v4.0/MacQueue-4.0-Public-Beta.pkg)　·　[使用手册](GUIDE.md#中文升级说明)　·　[隐私政策](PRIVACY.md)　·　[免责声明](DISCLAIMER.md)　·　[参与贡献](CONTRIBUTING.md)
+[**下载 4.0 公开测试版**](https://github.com/tipo0407/MacQueue/releases/download/v4.0.0-beta.1/MacQueue-4.0-Public-Beta.pkg)　·　[使用手册](GUIDE.md#中文升级说明)　·　[隐私政策](PRIVACY.md)　·　[免责声明](DISCLAIMER.md)　·　[参与贡献](CONTRIBUTING.md)
 
 <img src="preview-zh.png" width="338" alt="影子模式示例读数"> <img src="about-zh.png" width="338" alt="更新、反馈与隐私入口">
 
