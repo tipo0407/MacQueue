@@ -3,10 +3,18 @@
 ## Install or upgrade
 
 1. Wait for the old queue to empty. Quit MacQueue, keep your existing data, and double-click the .pkg under the same macOS account.
-2. Press ⌘ Space, open MacQueue and click **MQ**. On a fresh install choose **Enable scheduling** and review any client prompts.
+2. Press ⌘ Space and open MacQueue. On a fresh install choose apps in **Setup & health**, click **Connect selected** and review any client prompts. To return, click the pairing count on the MQ panel or choose **Settings → Health**.
 3. **Claude Code and Antigravity** · At launch, MacQueue backs up and extends its standard 540-second hooks. Save work and restart the clients so they read the new timeouts. Custom limits and disabled integrations are preserved.
 4. **Codex** · An existing connection keeps its original eight-minute wait to preserve the approved hook. When idle, choose **MQ → Settings → Extend Codex**. Review the changed hook in **Codex Settings → Hooks**, then start a new conversation. New installs can go straight to the hook review.
 5. Open **Review & policy → Outcomes → Full 7-day report** to check how many requests waited eight minutes or longer, how many resumed, and what was limiting the Mac at timeout. The latest reports include a breakdown by client. Older versions lack reason counters.
+
+## How to check a connection in 4.1
+
+- **Detected** means an app is installed. **Configured** means a local integration is present. Enable Task tracking, start a new client session and run a supported local command such as `pwd`. A **pair** requires a recent start and finish in the current tracking scope and a fresh sample. Evidence ages out after 15 minutes. No pair during idle time is normal.
+- On a first connection through this screen, observe the preview before selecting **Schedule heavy work**. In Auto, **Apply suggestion** chooses Responsive up to 16 GB or Balanced above that. Applying a suggestion is optional. Upgrading preserves your current policy.
+- **Check now** refreshes app detection and sampling and checks the local helper and configured hooks. Checks also run about once a minute and after wake. If a warning persists, review client settings, backups and any required approval. Checking does not grant permission or rewrite hooks.
+- A menu exit and an ordinary shutdown have distinct local records. Missing a clean exit can indicate a forced quit, shutdown or write failure. This alone cannot identify a crash. Quit stays effective. Open MacQueue again to restart monitoring. **Check now** acknowledges the interruption notice.
+- After startup, waking or a gap longer than five seconds, a first reading that is already under pressure needs a fresh process sample and 60 seconds of sustained pressure to open an automatic replay when no work is visible. Visible managed, queued or matched work can qualify sooner. A later transition can qualify six seconds into the segment. Manual marks remain immediate while recording. This filter only affects recording. Old events expire normally.
 
 ## Predictive scheduling and Shadow Mode
 
@@ -72,7 +80,7 @@ In **7-day report**, compare category averages and peaks with their values durin
 - MacQueue now recognizes more Node build scripts, package-manager development servers, Python HTTP servers, and Docker or Podman launches. Recognized service launches go through the gate, then stagger subsequent work for eight seconds. A running service does not reserve a permanent build slot. Classification is heuristic.
 
 - Lightweight operations usually pass through. Supported heavy commands, such as builds or test suites, wait at the client's pre-tool hook. MacQueue holds the original request. It never saves commands for later execution or silently replays cancelled jobs.
-- A standard 4.0 request can wait up to **four hours**. Its client hook is configured for four hours and two minutes to leave a response margin. Earlier client limits still apply. Keep the session and MacQueue open. A timeout, restart, disconnection or cancellation can end a request. Expired calls from prior versions cannot be recovered.
+- A standard 4.1 request can wait up to **four hours**. Its client hook is configured for four hours and two minutes to leave a response margin. Earlier client limits still apply. Keep the session and MacQueue open. A timeout, restart, disconnection or cancellation can end a request. Expired calls from prior versions cannot be recovered.
 - No new heavy work starts through the managed queue during warning or critical memory pressure. Allow about 15 seconds of normal pressure. Sustained CPU saturation also holds work. CPU recovery takes eight seconds at or below 75%. Long-waiting builds resume in arrival order, one at a time. A fresh warning pauses further releases. Missing completion signals can occupy a slot for up to 30 minutes.
 - Auto starts with one heavy slot and can allow two after stable solo samples and budget checks. Additional light-agent capacity is an estimate. MacQueue does not cap RAM, automatically terminate processes, wake an app suspended by macOS or control remote inference. Use only one scheduler per hook.
 - Turning scheduling off or quitting hands waiting calls back to their clients. Check the queue before making changes.
@@ -86,6 +94,14 @@ To uninstall, let the queue drain, disconnect the clients, disable sync and logi
 ## 中文升级说明
 
 [获取公开版](https://github.com/tipo0407/MacQueue/releases)。等队列清空后退出 MacQueue，使用原账户安装。原已配对的同步配置保留。新用户默认离线。「设置 → 关于」可管理可选的更新检查、反馈和查看本地条款。
+
+### 4.1 接入与检查
+
+- 首次打开可选中应用，点击「接入所选应用」，先观察后勾选「自动调度重任务」。在智能并发下，16 GB 及以下建议流畅优先，更大内存建议平衡。建议需手动应用，升级保留原策略。
+- 点击菜单栏面板右上角或「设置 → 接入检查」。已检测到表示找到应用，已配置表示有本机接入记录。开启任务追踪，在新会话运行一次本地命令，例如 `pwd`。配对要求当前追踪周期内最近 15 分钟有一对开始和结束回调，且采样有效。长时间空闲后没有配对很正常。
+- 每分钟左右及唤醒后检查本机助手脚本和已配置的钩子。「立即检查」可重新采样，确认中断提示。若仍有异常，请检查客户端授权、配置和备份。检查过程不会改写钩子。
+- 可区分菜单退出与正常结束。上次未完整记录可能涉及强制退出、突然断电或写入失败，无法单凭这一项认定崩溃。退出后需要重新打开 MacQueue。
+- 启动、唤醒或采样间断超过 5 秒后，若首个读数已经高压且未发现任务，需持续高压 60 秒并取得有效进程样本才会自动记录回放。已有在管、排队或匹配任务可提前记录。之后发生的新告警在本段采样满 6 秒后即可触发。录制时手动标记即时生效。原回放按保留期自然淘汰。
 
 ### 3.1 新增功能
 
@@ -135,7 +151,7 @@ To uninstall, let the queue drain, disconnect the clients, disable sync and logi
 - 标准新配置在原会话内最长等待 4 小时。系统压力消退后自动按序放行，客户端可能更早结束。已取消、已超时或已断开的请求不会重放。请保持客户端和 MacQueue 运行。
 - 点击 **回放与策略 → 调度效果 → 完整七天报告** 查看长等待放行、超时与断开记录。原有同步配置保留。此测试版未经 Developer ID 签名或 Apple 公证，macOS 可能拦截安装。
 
-## Review & policy in 4.0
+## Review & policy in 4.1
 
 **Replay** requires Resources and Local stats. A transition into memory warning, critical pressure or sustained CPU hold opens an event. Use Flag lag now for a slowdown the sensors missed. Select an event and drag the slider. The line shows CPU and the strip shows memory pressure. A rising worker footprint, overlap and a high five-minute floor are different clues. Inspect the task view on the source Mac for details. The built-in Python groups cover the three supported clients. A named group can be an estimate. Never add its footprint to an overlapping task.
 
@@ -151,7 +167,7 @@ Foreground protection is opt-in. Supported frontmost apps include Zoom, Teams, F
 
 **Adapters** opens the allowlist and a local protocol guide. See [ADAPTERS.md](ADAPTERS.md) for an example. No client is automatically installed.
 
-## 4.0 回放与策略
+## 4.1 回放与策略
 
 - **压力回放** 需要开启资源监测和运行记录。内存告警、持续 CPU 暂缓或手动标记触发记录。拖动时间滑块对比最多前 60 秒与后 120 秒。相邻告警合并，休眠、暂停或超过 5 秒的间断可能缩短记录。最多保留近七天 12 段。分组和任务读数有重叠，不能相加。空队列不代表没有工作。清除回放会移除对照，保留每日计数。
 - **调度效果** 可打开完整七天报告。恢复率为放行数除以放行、超时、直通退出和失联之和。等待时长不含未结束和失联。仅因自身预测预算排队，实测有效且低于 384 MiB 的重预测会标成值得复核。该提示无法证明当时能安全提前启动。

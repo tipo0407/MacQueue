@@ -2,7 +2,7 @@
 - (void)makePublic32 {
     about32=[[NSView alloc]initWithFrame:v.bounds];[v addSubview:about32];about32.hidden=YES;
     button(about32,MQText(@"‹  Back",@"‹  返回"),9,8,68,self,@selector(back32:)).contentTintColor=actionColor();
-    NSTextField *name=textAt(about32,@"MacQueue 4.0   ·   Public Beta",83,13,255,13,.33,Ink);
+    NSTextField *name=textAt(about32,@"MacQueue 4.1   ·   Public Beta",83,13,255,13,.33,Ink);
     name.alignment=NSTextAlignmentRight;
     divider(about32,40);
     textAt(about32,MQText(@"Check daily for updates",@"每天自动检查更新"),20,55,272,13,.26,Ink);

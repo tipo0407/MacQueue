@@ -17,10 +17,10 @@ if [[ "$kind" == notarize ]]; then
   : "${MQ_NOTARY_PROFILE:?notarytool Keychain profile required}"
   [[ "$MQ_INSTALLER_IDENTITY" == "Developer ID Installer: "* ]] || exit 3
   signing=(--sign "$MQ_INSTALLER_IDENTITY" --timestamp)
-  filename=MacQueue-4.0-macOS.pkg
+  filename=MacQueue-4.1-macOS.pkg
 else
   unset MQ_APP_IDENTITY
-  filename=MacQueue-4.0-Public-Beta.pkg
+  filename=MacQueue-4.1-Public-Beta.pkg
 fi
 /bin/zsh build.sh
 pkgbuild --analyze --root "$D/payload" "$D/components.plist"
@@ -28,7 +28,7 @@ for key in BundleHasStrictIdentifier BundleIsVersionChecked; do
   plutil -replace "0.$key" -bool YES "$D/components.plist"
 done
 plutil -replace 0.BundleIsRelocatable -bool NO "$D/components.plist"
-pkgbuild --root "$D/payload" --component-plist "$D/components.plist" --identifier local.macqueue.menubar.package --version 4.0 --install-location /Applications --ownership recommended "$D/components/MacQueueCore.pkg"
+pkgbuild --root "$D/payload" --component-plist "$D/components.plist" --identifier local.macqueue.menubar.package --version 4.1 --install-location /Applications --ownership recommended "$D/components/MacQueueCore.pkg"
 productbuild --distribution Package.xml --package-path "$D/components" --resources Installer "${signing[@]}" "$D/$filename"
 if [[ "$kind" == notarize ]]; then
   xcrun notarytool submit "$D/$filename" --keychain-profile "$MQ_NOTARY_PROFILE" --wait --output-format json > "$D/notary.json"

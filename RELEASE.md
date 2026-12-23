@@ -1,19 +1,20 @@
-# MacQueue 4.0 Public Beta
+# MacQueue 4.1 Public Beta
 
-**Review what happened before tightening the queue.** Open **MQ → Review & policy**.
+**Is MacQueue actually connected?** Click the pairing count on the menu bar panel to open **Setup & health**. New users can select apps, preview decisions and verify a local command before enabling scheduling.
 
-- Replay memory pressure, CPU, worker footprint and queue activity around an event. Flag a slowdown manually if the system did not report pressure.
-- Review seven days of local waits, releases, expirations and forecast-only delays. Compare the first minute of similar observed and scheduled workloads when enough evidence exists.
-- Choose Responsive, Balanced or Throughput for Auto. A learned reserve adapts to pressure during completed workloads. Existing manual limits are preserved.
-- Optionally protect a supported meeting or creative app in the foreground, or start a 30-minute timer.
-- Opt in to a local adapter by ID. The v1 protocol lets a cooperating client use the same heavy queue. See [ADAPTERS.md](ADAPTERS.md).
+- **Setup** suggests Responsive on Macs with up to 16 GB of memory and Balanced above that. Keeping your current policy is always an option.
+- **Health checks** flag missing or changed hooks, stale samples and an incomplete exit record. The app checks again on wake. A missing exit record alone cannot establish a crash. Quitting from the menu leaves the app closed.
+- **Replay** filters brief background wakes. With no visible work, pressure present at the first sample needs to persist for a minute before it creates a replay. Queued or active work can qualify sooner. Manual flags stay immediate. Existing replays age out normally.
 
-**Upgrade** when your queue is empty. Quit MacQueue, run the installer under the same account, then open MacQueue again. Existing connections and configured private sync are retained. Review any client-specific hook approval. Replay starts with new readings. The installer has no Developer ID signature or Apple notarization. macOS may block it. See [BUILD.md](BUILD.md) for a local build.
+**Upgrade** on macOS 13 or later. Let the queue drain, quit MacQueue, run the package under the same user account and reopen MacQueue with Spotlight. Check any approval required by your clients. Existing settings and configured private sync carry over. Fresh installs have no reporting destination. New health records stay local.
 
-**Boundaries**. macOS can still suspend an app. The queue controls starts of supported calls, not running processes. Sampled associations and matched-window comparisons do not establish causation. Replays, comparisons, app focus settings and the adapter list stay local. No default telemetry. No automatic process termination.
+MacQueue controls supported local tool starts. Running processes still use memory and macOS can still suspend apps. This beta installer has no Developer ID signature or Apple notarization. macOS may block it. See the [build instructions](BUILD.md), [user guide](GUIDE.md) and [MIT license](LICENSE).
 
 ## 中文
 
-从 **MQ → 回放与策略** 查看卡顿前后的压力，比较调度等待与恢复，选择智能策略、前台保护或接入社区客户端。完整七天报告在「调度效果」内。已有配置保留。先等队列清空再退出旧版，用同一账户安装并重新打开。回放从升级后开始记录。安装包未经 Apple 公证，系统可能拦截。可从源码自行构建。
+首次使用可在「接入与检查」选择应用，先观察一次本地命令，确认收到前后回调后再开启调度。16 GB 及以下建议流畅优先，更大内存建议平衡。策略由你决定。
 
-MIT · macOS 13+ · Apple silicon and Intel · English and 简体中文
+- 点击主面板右上角，检查钩子、采样和上次退出状态。唤醒后自动复查。上次没有完整退出记录不一定代表崩溃。菜单退出后应用会保持关闭。
+- 减少短暂后台唤醒占用回放名额。首次采样已高压且没有任务活动时，持续一分钟并取得有效样本后再自动记录。排队或运行中的任务可提前触发。录制时手动标记仍即时生效。
+
+升级请等队列清空，退出旧版，在同一账户安装后用 Spotlight 打开。保留原设置和已配置的私有同步。新安装无上报地址，检查记录仅保存在本机。安装包未经 Developer ID 签名和 Apple 公证，系统可能拦截。

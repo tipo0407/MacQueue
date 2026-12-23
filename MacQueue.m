@@ -137,6 +137,7 @@ static BOOL alert(NSString *title,NSString *info,NSString *ok,BOOL cancel){
 #import "Policy40.h"
 #import "Review40.h"
 #import "Timeline40.h"
+#import "Health41.h"
 
 // An explicitly sized monochrome template is tinted by the menu bar itself.
 // Keep a text fallback. No pressure-dependent foreground overrides.
@@ -167,7 +168,13 @@ static NSImage *statusGlyph(void){
     MQReview40 *review40;
     MQPolicy40 *policy40;
     NSWindow *hub40;
-    NSView *pages40[4];
+    NSView *pages40[5];
+    NSButton *choices41[3],*action41,*apply41,*scheduling41,*test41,*entry41;
+    NSTextField *status41[3],*health41,*more41,*next41,*recommended41,*label41;
+    long long checked41,scanSince41,lastTick41,gap41,wake41;
+    NSUInteger auditToken41;
+    int broken41,expected41,previous41,failed41;
+    BOOL checking41,menuQuit41,disk41,unread41,sleeping41;
     NSSegmentedControl *tabs40,*style40;
     NSPopUpButton *events40,*list40;
     NSButton *flag40,*timer40,*protect40,*remove40;
@@ -210,6 +217,7 @@ static NSImage *statusGlyph(void){
 @implementation App
 #import "Public32.h"
 #import "Workspace40.h"
+#import "Setup41.h"
 - (void)makePanel {
     v=[[Panel alloc] initWithFrame:NSMakeRect(0,0,W,H)];
     front=[[NSView alloc]initWithFrame:v.bounds];settings=[[NSView alloc]initWithFrame:v.bounds];
@@ -219,6 +227,8 @@ static NSImage *statusGlyph(void){
     pressure=textAt(front,@"",66,12,228,15.5,.34,Ink);
     subtitle=textAt(front,@"",66,35,227,11.25,.02,Muted);
     pairCount21=textAt(front,@"",273,22,69,11.25,.18,Muted);pairCount21.alignment=2;
+    entry41=button(front,@"",266,17,84,self,@selector(setup41:));
+    [entry41 setAccessibilityLabel:MQText(@"Open Setup & health",@"打开接入与检查")];
     monitorSwitch=toggle(front,267,self,@selector(privacyMode21:),0);
     taskSwitch=toggle(front,267,self,@selector(privacyMode21:),1);
     master=toggle(front,267,self,@selector(changeMode:),2);
@@ -292,7 +302,7 @@ static NSImage *statusGlyph(void){
     data32.tag=0;data32.contentTintColor=actionColor();
     divider(settings,308);
     markButton=button(settings,MQText(@"Flag lag",@"标记卡顿"),10,314,75,self,@selector(mark:));
-    button(settings,MQText(@"Backups",@"配置备份"),95,314,71,self,@selector(backups:));
+    button(settings,MQText(@"Health",@"接入检查"),95,314,71,self,@selector(setup41:)).contentTintColor=actionColor();
     button(settings,MQText(@"Help",@"使用说明"),178,314,78,self,@selector(help:));
     aboutButton32=button(settings,MQText(@"About",@"关于"),267,314,82,self,@selector(about32:));aboutButton32.contentTintColor=actionColor();
     disclosure=textAt(settings,@"",12,349,336,10.9,.01,Muted);disclosure.alignment=1;
@@ -352,7 +362,7 @@ static NSImage *statusGlyph(void){
     BOOL large19=monitoring&&val(report,@"large19")>0&&NSProcessInfo.processInfo.systemUptime-number(report[@"time"])<=10;
     BOOL growth18=monitoring&&val(report,@"growing18")>0&&NSProcessInfo.processInfo.systemUptime-number(report[@"time"])<=10;
     NSString *bar18=count?FORMAT(@" MQ %d",count):@" MQ";
-    if(growth18||large19)bar18=[bar18 stringByAppendingString:@" !"];
+    if(growth18||large19||[self warning41])bar18=[bar18 stringByAppendingString:@" !"];
     if(lastWait!=count || !item.button.image || ![item.button.title isEqual:bar18]){
         if (!item.button.image){item.button.image=statusGlyph();item.button.imagePosition=NSImageLeading;}
         [[item button] setTitle:bar18];lastWait=count;
@@ -378,12 +388,12 @@ static NSImage *statusGlyph(void){
     }
     int pairedCount=0;
     if(tracking)for(NSString *k in families()){
-        NSInteger c=val(report[@"evidence20"],k);
-        if(val(installed,k)==1&&(c==5||c==6))pairedCount++;
+        if(val(installed,k)==1&&recentPair41(report,k,now))pairedCount++;
     }
     pairCount21.stringValue=tracking?FORMAT(MQText(@"%d/3 paired",@"%d/3 已配对"),pairedCount):MQText(@"Trace off",@"追踪已关");
     pairCount21.textColor=pairedCount?actionColor():Muted;
     pairCount21.toolTip=MQText(@"Clients with paired callbacks in the last 15 minutes.",@"最近 15 分钟出现配对回调的客户端。");
+    entry41.toolTip=pairCount21.toolTip;
     int pending=0;for(int i=0;i<3;i++)if(integer(found[key(i)])&&integer(installed[key(i)])!=1)pending++;
     statsLabel.stringValue=FORMAT(MQText(@"Detected %ld  ·  Connected %d",@"已识别 %ld  ·  已配置 %d"),(long)found.count,active);
     activate.enabled=!busy;
@@ -418,7 +428,7 @@ static NSImage *statusGlyph(void){
     BOOL setup=pending&&!active;
     NSArray *suspects=report[@"suspects"];
     NSDictionary *top=report[@"cpu"],*mem=report[@"mem"];
-    NSString *headline=active?(tracking?MQText(@"Tracking tasks",@"正在追踪任务"):monitoring?MQText(@"Monitoring only",@"仅监测"):MQText(@"All paused",@"均已暂停")):MQText(@"MacQueue 4.0",@"MacQueue 4.0");
+    NSString *headline=active?(tracking?MQText(@"Tracking tasks",@"正在追踪任务"):monitoring?MQText(@"Monitoring only",@"仅监测"):MQText(@"All paused",@"均已暂停")):MQText(@"MacQueue 4.1",@"MacQueue 4.1");
     int oldest=0;
     for(int i=1;i<3;i++)if(age[i]>age[oldest])oldest=i;
     if(enabled && count)headline=FORMAT(MQText(@"%d queued  ·  %@",@"%d 项排队  ·  %@"),count,nameOf(oldest));
@@ -572,8 +582,15 @@ static NSImage *statusGlyph(void){
         }
         counts.stringValue=FORMAT(@"%@  ·  %@",guardName40(policy40.guardKind),policy40.hold?MQText(@"Holding new heavy work",@"暂缓新重任务"):MQText(@"Protected · One heavy slot",@"保护中 · 单项重任务"));
     }
+    NSString *issue41=[self warning41];
+    if(issue41||gap41){
+        pairCount21.stringValue=MQText(@"Check ›",@"检查 ›");pairCount21.textColor=Orange;
+        entry41.toolTip=issue41?:MQText(@"A sampling gap ended. Check health.",@"检测到采样间断，已恢复。点击查看。");
+        if(!count&&!growth18&&!large19&&!policy40.guardKind)
+            counts.stringValue=FORMAT(MQText(@"%@  ·  Open Check ↗",@"%@  ·  点击右上角检查 ↗"),issue41?:MQText(@"Sampling resumed",@"采样已恢复"));
+    }
     footer.textColor=updates32.available?actionColor():Muted;
-    footer.stringValue=updates32.available?FORMAT(MQText(@"↑ Version %@ available  ·  View update",@"↑ 新版本 %@  ·  查看更新"),updates32.latest):FORMAT(@"MQ 4.0 ›  ·  %lld GB  ·  %@  ·  %@",ram/1024,!enabled?MQText(@"Queue off",@"调度关"):manual?MQText(@"Manual",@"手动"):MQText(@"Auto",@"智能"),history.allowCloud||history.allowGit?MQText(@"Sync on",@"同步开启"):MQText(@"Local only",@"仅本机"));
+    footer.stringValue=updates32.available?FORMAT(MQText(@"↑ Version %@ available  ·  View update",@"↑ 新版本 %@  ·  查看更新"),updates32.latest):FORMAT(@"MQ 4.1 ›  ·  %lld GB  ·  %@  ·  %@",ram/1024,!enabled?MQText(@"Queue off",@"调度关"):manual?MQText(@"Manual",@"手动"):MQText(@"Auto",@"智能"),history.allowCloud||history.allowGit?MQText(@"Sync on",@"同步开启"):MQText(@"Local only",@"仅本机"));
 }
 - (void)review:(id)sender{
     [pop performClose:nil];
@@ -621,6 +638,7 @@ static NSImage *statusGlyph(void){
     }
     installed=readJSON(@"links.json"); legacy16=readJSON(@"legacy16.json");
     enabled=NO;for(NSString *f in families())if(integer(installed[f])==1)enabled=YES;
+    expected41=linked41(installed);[self audit41];
     [NSUserDefaults.standardUserDefaults setInteger:enabled?0:1 forKey:@"MonitorOnly"];
     busy=NO;[self updatePolicy];[self redraw];
     if(failed.count){
@@ -662,6 +680,20 @@ static NSImage *statusGlyph(void){
     [self publish];
 }
 - (void)tick:(id)unused {
+    long long now41=time(NULL);
+    if(sleeping41){
+        // A missed wake must never disable the controller indefinitely.
+        if(now41>=lastTick41&&now41-lastTick41<8)return;
+        [self wake41:nil];
+    }
+    BOOL gap=lastTick41&&(now41-lastTick41>10||now41<lastTick41);
+    if(gap){
+        if(monitoring)gap41=now41;
+        scanSince41=now41;[review40 pause];processes.generation21++;processes.report=nil;
+        history.resources17=nil;[processes scan];
+    }
+    lastTick41=now41;
+    if(gap||beat%60==0)[self audit41];
     recovery.reviewBlocked21=!enabled||!monitoring||!tracking;
     [recovery tick:monitoring?processes.report:nil enabled:tracking&&val(installed,@"google")==1];
     [self updatePolicy];
@@ -783,7 +815,7 @@ static NSImage *statusGlyph(void){
 - (void)week:(id)sender { [pop performClose:nil];[history present]; }
 
 - (void)invalidate21 {
-    [review40 pause];
+    scanSince41=time(NULL);[review40 pause];
     processes.generation21++;
     processes.report=nil;history.resources17=nil;
     [self updatePolicy];[processes scan];
@@ -832,6 +864,7 @@ static NSImage *statusGlyph(void){
         if(!ok)alert(MQText(@"Could not update app settings",@"未能更新接入配置"),FORMAT(MQText(@"Check that %@ contains valid JSON and is readable and writable. MacQueue skips symbolic links and files it cannot parse.",@"请检查 %@ 是否为可读写的标准 JSON 文件。为保护已有配置，遇到符号链接或无法解析的文件会停止。"),configPath(i)),MQText(@"OK",@"知道了"),NO);
         installed=readJSON(@"links.json"); legacy16=readJSON(@"legacy16.json"); if(ok){
             BOOL linked=NO;for(NSString *k in families())if(val(installed,k)==1)linked=YES;
+            failed41&=~(1<<i);expected41=(expected41&~(1<<i))|linked41(installed);[self audit41];
             enabled=(linked||policy40.adapters.count)&&[NSUserDefaults.standardUserDefaults integerForKey:@"MonitorOnly"]!=1;
             [self invalidate21];
         }
@@ -865,10 +898,14 @@ static NSImage *statusGlyph(void){
     if(access([path fileSystemRepresentation],F_OK))path=base;
     [[NSWorkspace sharedWorkspace]openURL:[NSURL fileURLWithPath:path]];
 }
-- (void)quit:(id)sender {[[NSApplication sharedApplication]terminate:nil];}
-- (void)applicationWillTerminate:(id)note {if(instance>=0){enabled=NO;tracking=NO;monitoring=NO;recovery.scope=nil;[self publish];[review40 flush];[history flush];}}
+- (void)quit:(id)sender {menuQuit41=YES;[[NSApplication sharedApplication]terminate:nil];}
+- (void)applicationWillTerminate:(id)note {if(instance>=0){enabled=NO;tracking=NO;monitoring=NO;recovery.scope=nil;[self publish];[review40 flush];[history flush];
+    lifecycle41(menuQuit41?MQMenuQuit41:MQClosed41,time(NULL));}}
 - (void)applicationDidFinishLaunching:(id)note {
     NSUserDefaults *prefs=[NSUserDefaults standardUserDefaults];
+    previous41=priorRun41(loadJSON(file(@"lifecycle-v41.json")));unread41=previous41==MQStarted41;
+    scanSince41=time(NULL);disk41=lifecycle41(MQStarted41,scanSince41);
+    expected41=linked41(readJSON(@"links.json"));
     policy40=[MQPolicy40 new];review40=[MQReview40 new];
     NSInteger style=[prefs integerForKey:@"Style40"];
     policy40.style=style>=1&&style<=3?(int)style-1:1;
@@ -903,6 +940,10 @@ static NSImage *statusGlyph(void){
 #ifdef MQ_QA
     if(getenv("MQ_PAIRED"))enabled=NO;
 #endif
+    expected41|=linked41(installed);
+    NSNotificationCenter *workspace=NSWorkspace.sharedWorkspace.notificationCenter;
+    [workspace addObserver:self selector:@selector(sleep41:) name:NSWorkspaceWillSleepNotification object:nil];
+    [workspace addObserver:self selector:@selector(wake41:) name:NSWorkspaceDidWakeNotification object:nil];
     [self tick:nil];
     NSTimer *timer=[NSTimer scheduledTimerWithTimeInterval:1 target:self selector:@selector(tick:) userInfo:nil repeats:YES];
     [[NSRunLoop currentRunLoop] addTimer:timer forMode:NSRunLoopCommonModes];
@@ -910,7 +951,9 @@ static NSImage *statusGlyph(void){
     [self show:nil];
     [NSTimer scheduledTimerWithTimeInterval:3 target:self selector:@selector(snapshot:) userInfo:nil repeats:NO];
 #else
-    if([prefs integerForKey:@"Shown"]==0 || (!linked&&!policy40.adapters.count)) {
+    if([prefs integerForKey:@"Shown"]==0&&!linked&&!policy40.adapters.count){
+        [prefs setInteger:1 forKey:@"Shown"];[self setup41:nil];
+    }else if([prefs integerForKey:@"Shown"]==0 || (!linked&&!policy40.adapters.count)) {
         [prefs setInteger:1 forKey:@"Shown"];
         [self show:nil];
     }
@@ -945,6 +988,36 @@ static NSImage *statusGlyph(void){
     [img writeToFile:S(getenv("MQ_OUT")) atomically:YES];
     [self captureIcon];
     NSLog(@"Language %@, status %@",chineseUI?@"ZH":@"EN",reportState.stringValue);
+    if(getenv("MQ_WELCOME41")){
+        [self setup41:nil];
+        if(!hub40.visible||tabs40.selectedSegment!=4||history.allowCloud||history.allowGit||enabled||found.count!=3)exit(120);
+        for(int j=0;j<2;j++){
+            [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:.65]];
+            [self refresh41:nil];NSView *c=hub40.contentView;[c layoutSubtreeIfNeeded];[c display];
+            NSBitmapImageRep *bits=[c bitmapImageRepForCachingDisplayInRect:c.bounds];
+            [c cacheDisplayInRect:c.bounds toBitmapImageRep:bits];
+            [[bits representationUsingType:4 properties:@{}]writeToFile:FORMAT(@"%@.setup%d.png",S(getenv("MQ_OUT")),j) atomically:YES];
+            if(!j){
+                choices41[2].state=0;[self refresh41:nil];
+                [action41 performClick:nil];
+                if(enabled||linked41(installed)!=3||!val(published40,@"shadow30"))exit(121);
+                choices41[2].state=1;[self refresh41:nil];[action41 performClick:nil];
+                if(enabled||linked41(installed)!=7)exit(122);
+                [self suggest41:nil];
+            }
+        }
+        if(broken41||checking41||!scheduling41.enabled||policy40.style!=recommendation41(ram14()))exit(123);
+        [scheduling41 performClick:nil];if(!enabled||!val(published40,@"on"))exit(124);
+        [self sleep41:nil];if(!sleeping41||processes.report)exit(125);
+        [self wake41:nil];
+        if(sleeping41||!wake41||hold<time(NULL)||!checking41)exit(126);
+        [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:1.4]];
+        if(broken41||checking41||!freshScan41(processes.report,time(NULL)))exit(127);
+        NSLog(@"PASS setup selection, preview first, opt-in scheduling, recommendation, sleep, wake, hook and monitor refresh");
+        [NSUserDefaults.standardUserDefaults removeObjectForKey:@"MonitorOnly"];
+        [NSUserDefaults.standardUserDefaults removeObjectForKey:@"Style40"];
+        [self quit:nil];return;
+    }
     if(getenv("MQ_PAIRED")==NULL){
         BOOL originalLang=chineseUI;
         [self changeLanguage:nil];
@@ -992,7 +1065,7 @@ static NSImage *statusGlyph(void){
         [processes scan];[NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:.1]];
     }
     if(![processes.report[@"items"] count])exit(97);
-    NSLog(@"4.0 all eight control paths OK");
+    NSLog(@"4.1 all eight control paths OK");
     NSDictionary *real18=processes.report;
     NSMutableDictionary *fake18=[real18 mutableCopy];fake18[@"growing18"]=@1;
     fake18[@"worst18"]=@{@"role18":@1,@"delta18":@832};fake18[@"time"]=@(NSProcessInfo.processInfo.systemUptime);
@@ -1009,7 +1082,7 @@ static NSImage *statusGlyph(void){
     NSLog(@"Growth, high usage and recovery verified");
     [self review:nil];
     [self open40:nil];
-    if(!hub40.visible||!flag40.enabled||!timeline40.hidden)exit(110);
+    if(!hub40.visible||!flag40.enabled||(!review40.episodes.count&&!timeline40.hidden))exit(110);
     [flag40 performClick:nil];
     [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:2.2]];
     [self refresh40:nil];
@@ -1043,6 +1116,9 @@ int main(void) {
     @autoreleasepool {
         umask(0077);
 #ifdef MQ_QA
+        if(!getenv("MQ_TEST_HOME")||!getenv("MQ_OUT"))return 2;
+        NSString *qaHome=[S(getenv("MQ_TEST_HOME")) stringByResolvingSymlinksInPath];
+        if(![qaHome hasPrefix:@"/private/tmp/"]&&![qaHome hasPrefix:@"/tmp/"])return 2;
         setenv("HOME",getenv("MQ_TEST_HOME"),1);
         NSString *home=S(getenv("MQ_TEST_HOME"));
 #else

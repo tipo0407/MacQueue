@@ -5,13 +5,14 @@
         backing:NSBackingStoreBuffered defer:NO];
     hub40.title=MQText(@"MacQueue  ·  Review & policy",@"MacQueue  ·  回放与策略");
     hub40.releasedWhenClosed=NO;[hub40 center];hub40.contentView=[[Panel alloc]initWithFrame:hub40.contentView.bounds];NSView *root=hub40.contentView;
-    tabs40=[NSSegmentedControl segmentedControlWithLabels:@[MQText(@"Replay",@"压力回放"),MQText(@"Outcomes",@"调度效果"),MQText(@"Policy",@"调度策略"),MQText(@"Adapters",@"社区接入")] trackingMode:0 target:self action:@selector(refresh40:)];
+    tabs40=[NSSegmentedControl segmentedControlWithLabels:@[MQText(@"Replay",@"压力回放"),MQText(@"Outcomes",@"调度效果"),MQText(@"Policy",@"调度策略"),MQText(@"Adapters",@"社区接入"),MQText(@"Setup & health",@"接入与检查")] trackingMode:0 target:self action:@selector(refresh40:)];
     tabs40.frame=box40(23,15,604,32);tabs40.segmentDistribution=NSSegmentDistributionFillEqually;
     tabs40.selectedSegment=0;[root addSubview:tabs40];
-    for(int i=0;i<4;i++){
+    for(int i=0;i<5;i++){
         NSView *page=[[NSView alloc]initWithFrame:root.bounds];pages40[i]=page;
         [root addSubview:page positioned:NSWindowBelow relativeTo:tabs40];page.hidden=i!=0;
     }
+    [self buildSetup41:pages40[4]];
     NSView *a=pages40[0];
     events40=[[NSPopUpButton alloc]initWithFrame:box40(23,61,403,30) pullsDown:NO];
     events40.target=self;events40.action=@selector(select40:);[a addSubview:events40];
@@ -136,13 +137,14 @@
 -(void)refresh40:(id)sender {
     if(!hub40)return;
     NSInteger page=tabs40.selectedSegment;
-    for(int i=0;i<4;i++)pages40[i].hidden=i!=page;
+    for(int i=0;i<5;i++)pages40[i].hidden=i!=page;
+    if(page==4){[self refresh41:nil];return;}
     if(page==0){
         NSArray *all=review40.episodes;NSDictionary *chosen=all.lastObject;
         if((all.count&&events40.numberOfItems!=all.count)||[events40.itemArray.firstObject.representedObject longLongValue]!=val(chosen,@"at")){
             [events40 removeAllItems];
             for(NSDictionary *e in all.reverseObjectEnumerator){
-                [events40 addItemWithTitle:FORMAT(@"%@   ·   %@",whenText(val(e,@"at")),val(e,@"flag")?MQText(@"Flagged lag",@"手动标记"):MQText(@"Pressure detected",@"压力触发"))];
+                [events40 addItemWithTitle:FORMAT(@"%@   ·   %@",whenText(val(e,@"at")),val(e,@"flag")?MQText(@"Flagged lag",@"手动标记"):val(e,@"late41")?MQText(@"Already under pressure",@"采样开始时已有压力"):MQText(@"Pressure detected",@"压力触发"))];
                 events40.lastItem.representedObject=e[@"at"];
             }
         }
@@ -152,7 +154,7 @@
         footer40.stringValue=review40.failed?MQText(@"Cannot save locally. Check storage.",@"无法保存到本机，请检查存储空间。"):on?MQText(@"Only on this Mac  ·  Up to 12 events in 7 days",@"仅限本机  ·  近 7 天最多保留 12 次"):MQText(@"Paused  ·  Needs Resources and Local stats",@"已暂停  ·  需要资源监测和运行记录");
         if(!all.count){
             if(!events40.numberOfItems)[events40 addItemWithTitle:MQText(@"No events recorded",@"还没有记录事件")];
-            legend40.stringValue=MQText(@"A memory warning or sustained CPU hold starts a replay. You can also flag lag manually.",@"系统内存告警或 CPU 持续繁忙会触发回放，也可以手动标记卡顿。");
+            legend40.stringValue=MQText(@"Memory warnings and CPU holds start replays after sampling settles. You can flag lag immediately.",@"采样稳定后，内存告警或 CPU 暂缓会触发回放。也可随时手动标记卡顿。");
             timeline40.hidden=slider40.hidden=YES;
             instant40.stringValue=MQText(@"Waiting for the first event",@"等待第一次事件");
             sample40.stringValue=MQText(@"When recording is on, MacQueue keeps up to 60 seconds before an event and 120 seconds after it. Sleep or a sampling gap ends the recording.",@"开启记录后，MacQueue 最多保留事件前 60 秒和后 120 秒的采样。休眠或采样中断时结束本次记录。");
@@ -165,9 +167,18 @@
         if(slider40.maxValue!=maximum)slider40.maxValue=maximum;slider40.enabled=timeline40.rows.count>1;
         if(changed){
             NSInteger index=0;for(NSDictionary *s in timeline40.rows)if(val(s,@"t")<timeline40.event)index++;
-            slider40.integerValue=index;
+            // Older recordings may begin before a process sample is available.
+            // Select an actual reading, without backfilling a missing observation.
+            if(index>=timeline40.rows.count)index=timeline40.rows.count-1;
+            for(NSInteger j=index;j<timeline40.rows.count;j++)
+                if(val(timeline40.rows[j],@"sample")){index=j;break;}
+            slider40.doubleValue=index;
         }
         legend40.stringValue=FORMAT(MQText(@"%@ — %@    ·    CPU line 0–100%%    ·    Dashed event marker\nMemory     Green  Normal     Orange  Warning     Red  Critical     Gray  Unknown",@"%@ — %@    ·    折线为 CPU 0–100%%    ·    虚线为事件时刻\n内存压力    绿色 正常    橙色 告警    红色 危急    灰色 未知"),whenText(val(timeline40.rows.firstObject,@"t")),whenText(val(timeline40.rows.lastObject,@"t")));
+        long long before=timeline40.event-val(timeline40.rows.firstObject,@"t");
+        long long after=val(timeline40.rows.lastObject,@"t")-timeline40.event;
+        if(!review40.failed&&on)footer40.stringValue=FORMAT(MQText(@"Local  ·  %lld s before  /  %lld s after  ·  %@",@"本机  ·  之前 %lld 秒  /  之后 %lld 秒  ·  %@"),before,after,
+            val(chosen,@"late41")?MQText(@"Onset unknown",@"起点未知"):before<55||after<115?MQText(@"Partial window",@"片段未满"):MQText(@"Full window",@"完整片段"));
         [self scrub40:nil];
     }else if(page==1){
         NSDictionary *d=review40.summary;

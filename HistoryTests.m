@@ -35,7 +35,7 @@ int main(void){@autoreleasepool{
     assert([loadJSON(week)[@"devices"] count]==1);
     NSDictionary *sum=summary(loadJSON(f))[@"totals"];
     NSDictionary *migrated=loadJSON(f);
-    assert([migrated[@"version"] isEqual:@"4.0"]);
+    assert([migrated[@"version"] isEqual:@"4.1"]);
     NSDictionary *r=summary(migrated)[@"groups17"];
     assert(r.count==1&&val(r[@"4"],@"m")==2400&&!r[@"4"][@"pid"]&&!r[@"4"][@"q"]&&val(sum,@"wiredPeakMiB")==320);
     assert(val(migrated[@"apps"][@"codex"],@"longResumed")==3);

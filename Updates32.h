@@ -3,7 +3,7 @@
 static NSString *const MQRepo32=@"https://github.com/tipo0407/MacQueue";
 static NSString *const MQFeed32=@"https://raw.githubusercontent.com/tipo0407/MacQueue/main/SHA256SUMS.txt";
 static NSString *version32(void){
-    return [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"]?:@"4.0";
+    return [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"]?:@"4.1";
 }
 static NSString *newVersion32(NSData *data){
     if(!data.length||data.length>512)return nil;

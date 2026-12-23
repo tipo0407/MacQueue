@@ -1,1 +1,1 @@
-90b7b8cdceb62ed9eec7949e4d1f4453cee569a69dda1c2969ac73c39157d4d8  MacQueue-4.0-Public-Beta.pkg
+3d5bfe40aecee9530ed34ad94c3fdc04eda5b3589d9a96c494a6d1fe7eacfc03  MacQueue-4.1-Public-Beta.pkg

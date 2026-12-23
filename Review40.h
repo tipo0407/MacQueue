@@ -92,6 +92,8 @@ static NSDictionary *comparison40(NSArray *windows){
     long long edge,saved;
     BOOL manual;
     NSUInteger liveCount;
+    long long segment41;
+    BOOL coldHot41,awaiting41;
     dispatch_queue_t writer;
 }
 @property(nonatomic,strong) NSMutableArray *episodes;
@@ -128,7 +130,7 @@ static NSDictionary *comparison40(NSArray *windows){
                 if(t>=at-60&&t<=at+120&&t<=now&&a.count<181&&t>val(a.lastObject,@"t"))
                     [a addObject:selectNumbers(item,points40())];
             }
-            if(a.count)[_episodes addObject:@{@"at":@(at),@"flag":@(val(e,@"flag")),@"rows":[a copy]}];
+            if(a.count)[_episodes addObject:@{@"at":@(at),@"flag":@(val(e,@"flag")),@"late41":@(!!val(e,@"late41")),@"rows":[a copy]}];
         }
     }
     return self;
@@ -156,8 +158,26 @@ static NSDictionary *comparison40(NSArray *windows){
 }
 -(void)record:(long long)t control:(NSDictionary*)ctl jobs:(NSDictionary*)q report:(NSDictionary*)r{
     if(!val(ctl,@"collect")||!monitor21(ctl)){[self pause];return;}
-    long long dt=t-val(last,@"t");if(last&&dt==0)return;
-    if(!last||dt<0||dt>5){[ring removeAllObjects];last=nil;pending=nil;liveCount=0;edge=0;dt=0;}
+    long long dt=t-val(last,@"t");
+    if(last&&dt==0){
+        if(manual){
+            NSMutableDictionary *mark=[@{@"at":@(t),@"flag":@1,@"late41":@0,@"rows":[ring copy]} mutableCopy];
+            if(val(_episodes.lastObject,@"at")==t){
+                mark[@"rows"]=_episodes.lastObject[@"rows"];
+                _episodes[_episodes.count-1]=[mark copy];
+            }else{
+                [_episodes addObject:[mark copy]];liveCount=MIN(12UL,liveCount+1);
+                if(_episodes.count>12)[_episodes removeObjectAtIndex:0];
+            }
+            edge=t;manual=NO;awaiting41=NO;[self save];
+        }
+        return;
+    }
+    if(!last||dt<0||dt>5){
+        if(last&&liveCount)[self save];
+        [ring removeAllObjects];last=nil;pending=nil;liveCount=0;edge=0;dt=0;
+        segment41=t;coldHot41=NO;awaiting41=NO;
+    }
     NSDictionary *s=point40(t,ctl,q,r);
     NSArray *recent=recentDays();NSString *today=recent.firstObject;
     for(NSString *k in days.allKeys)if(![recent containsObject:k])[days removeObjectForKey:k];
@@ -213,17 +233,27 @@ static NSDictionary *comparison40(NSArray *windows){
     while(_episodes.count&&(val(_episodes.firstObject,@"at")<=t-604800||val(_episodes.firstObject,@"at")>t))
         [_episodes removeObjectAtIndex:0];
     BOOL hot=val(s,@"p")>=2||val(s,@"block"),was=val(last,@"p")>=2||val(last,@"block");
-    BOOL trigger=manual||(hot&&!was&&(!edge||t-edge>120));
+    // A warning already present on the first reading is not a measured
+    // transition. Short maintenance wakes used to consume all twelve slots.
+    // Keep sampling and scheduling. Only defer creating the automatic replay.
+    if(!hot){coldHot41=NO;awaiting41=NO;}
+    if(hot&&!was){coldHot41=!last;awaiting41=YES;}
+    BOOL workload=val(s,@"run")||val(s,@"wait")||val(s,@"matched");
+    BOOL warm=t-segment41>=(coldHot41?60:6);
+    BOOL ready=val(s,@"sample")&&(warm||workload);
+    BOOL trigger=manual||(awaiting41&&ready&&(!edge||t-edge>120));
+    BOOL delayed=!manual&&trigger&&coldHot41;
+    if(trigger||(edge&&t-edge<=120))awaiting41=NO;
     // A second manual mark must not truncate the first event. Never append
     // to a replay restored from disk or across a gap in monitoring.
     liveCount=MIN(liveCount,_episodes.count);
     for(NSUInteger i=_episodes.count-liveCount;i<_episodes.count;i++){
         NSDictionary *prev=_episodes[i];long long age=t-val(prev,@"at");
         if(age<0||age>120)continue;
-        _episodes[i]=@{@"at":prev[@"at"],@"flag":@(val(prev,@"flag")),@"rows":[prev[@"rows"] arrayByAddingObject:s]};
+        _episodes[i]=@{@"at":prev[@"at"],@"flag":@(val(prev,@"flag")),@"late41":@(!!val(prev,@"late41")),@"rows":[prev[@"rows"] arrayByAddingObject:s]};
     }
     if(trigger){
-        edge=t;[_episodes addObject:@{@"at":@(t),@"flag":@(manual),@"rows":[ring copy]}];
+        edge=t;[_episodes addObject:@{@"at":@(t),@"flag":@(manual),@"late41":@(delayed),@"rows":[ring copy]}];
         liveCount=MIN(12UL,liveCount+1);
         if(_episodes.count>12)[_episodes removeObjectAtIndex:0];
     }

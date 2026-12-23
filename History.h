@@ -1,4 +1,4 @@
-// MacQueue 4.0. Local logging and iCloud transfers have separate serial queues.
+// MacQueue 4.1. Local logging and iCloud transfers have separate serial queues.
 // Neither is allowed to hold the scheduler's lock or perform I/O on the UI thread.
 #import <libproc.h>
 // Bound even a full 288-bin day containing all numeric categories and internal roles.
@@ -119,7 +119,7 @@ static NSDictionary *normalize(NSDictionary *d,NSString *dev,NSString *day){
         NSDictionary *bs=safeBase31(v[@"baseline31"]);if(bs.count)clean[@"baseline31"]=bs;
         b[k]=clean;
     }
-    return @{@"schema":@1,@"version":([@[@"1.2",@"1.3",@"1.4",@"1.5",@"1.6",@"1.7",@"1.8",@"1.9",@"2.0",@"2.1",@"3.0",@"3.1",@"3.2",@"4.0"] containsObject:d[@"version"]?:@""]?d[@"version"]:@"unknown"),@"device":dev,@"family":family,@"day":day,
+    return @{@"schema":@1,@"version":([@[@"1.2",@"1.3",@"1.4",@"1.5",@"1.6",@"1.7",@"1.8",@"1.9",@"2.0",@"2.1",@"3.0",@"3.1",@"3.2",@"4.0",@"4.1"] containsObject:d[@"version"]?:@""]?d[@"version"]:@"unknown"),@"device":dev,@"family":family,@"day":day,
        @"updated":@(val(d,@"updated")),@"ramMiB":@(val(d,@"ramMiB")),@"heavySlots":@(val(d,@"heavySlots")),
        @"audit31":safeAudit31(d[@"audit31"]),@"apps":safeApps(Dict(d[@"apps"])),@"bins5m":b};
 }
@@ -227,7 +227,7 @@ static void overview(NSDictionary *byDevice,NSString *selfID,NSString *dir){
     // Text that came from a file has already passed normalize(). Never load HTML from iCloud.
     NSMutableString *h=[NSMutableString stringWithString: MQText(@"<!doctype html><html lang='en'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><meta http-equiv='Content-Security-Policy' content=\"default-src 'none'; style-src 'unsafe-inline'\"><title>MacQueue · Last seven days</title>",@"<!doctype html><html lang='zh-CN'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><meta http-equiv='Content-Security-Policy' content=\"default-src 'none'; style-src 'unsafe-inline'\"><title>MacQueue · 最近七天</title>")];
     [h appendString:@"<style>*{box-sizing:border-box}body{background:#f1f5f4;color:#152f34;font:15px/1.75 -apple-system,'PingFang SC',sans-serif;margin:0}main{max-width:1010px;margin:32px auto;padding:0 20px}header{color:#087467;font-weight:650}h1,h2,h3,p{margin:0 0 8px}h1{font-size:32px}h2{font-size:22px}h3{font-size:16px;margin-top:24px}section{padding:clamp(17px,4vw,34px);background:white;border:1px solid #dbe6e3;border-radius:18px;margin:18px 0}small,p,footer{color:#536b70;font-size:14px}table{width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}th,td{text-align:right;border-bottom:1px solid #dfebe7;padding:9px 7px}td:first-child,th:first-child{text-align:left}th{font-size:13px;color:#557171;background:#f4f8f6}.wrap{overflow:auto}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin:18px 0}.cards div{padding:12px 16px;background:#eaf6f2;border-radius:10px}b{font-size:21px;color:#096453;display:block}.warn{color:#a35b15}em{display:block;border-radius:5px;background:#ecf3f0;width:90px;height:7px}i{background:#d48d35;height:7px;display:block;border-radius:5px}footer{padding-bottom:18px}</style>"];
-    [h appendString:MQText(@"<main><header>MacQueue / 4.0</header><h1>Last seven days</h1>",@"<main><header>MacQueue　/　4.0</header><h1>最近七天的运行记录</h1>")];
+    [h appendString:MQText(@"<main><header>MacQueue / 4.1</header><h1>Last seven days</h1>",@"<main><header>MacQueue　/　4.1</header><h1>最近七天的运行记录</h1>")];
     [h appendFormat:MQText(@"<p>Updated %@ · Macs reporting %lu · Dates use each device’s local time.</p>",@"<p>更新于 %@　·　%lu 台设备有记录　·　日期按各机器当地时间归档</p>"),whenText(time(NULL)),(unsigned long)byDevice.count];
     NSArray *devices=[byDevice.allKeys sortedArrayUsingSelector:@selector(compare:)];
     for(NSString *did in devices){
@@ -349,7 +349,7 @@ static void overview(NSDictionary *byDevice,NSString *selfID,NSString *dir){
     });
 }
 -(NSDictionary *)snapshot {
-    return @{@"schema":@1,@"version":@"4.0",@"device":device,@"family":family,@"day":dayKey,
+    return @{@"schema":@1,@"version":@"4.1",@"device":device,@"family":family,@"day":dayKey,
         @"ramMiB":@([NSProcessInfo processInfo].physicalMemory>>20),@"updated":@(time(NULL)),@"heavySlots":@(limitNow),
         @"audit31":safeAudit31(scores31),@"apps":hookCounts?:@{},@"bins5m":bins?:@{}};
 }

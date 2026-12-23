@@ -32,7 +32,7 @@ int main(int argc,const char **argv){@autoreleasepool{
         NSHTTPURLResponse *response=[[NSHTTPURLResponse alloc]initWithURL:i==1?issue32(0):r.URL statusCode:i==2?503:200 HTTPVersion:nil headerFields:nil];
         [u URLSession:s dataTask:t didReceiveResponse:response completionHandler:^(NSURLSessionResponseDisposition action){assert(action==((i==1||i==2)?NSURLSessionResponseCancel:NSURLSessionResponseAllow));}];
         [u URLSession:s task:t willPerformHTTPRedirection:response newRequest:r completionHandler:^(NSURLRequest *q){assert(!q);}];
-        [u URLSession:s dataTask:t didReceiveData:i==3?[NSMutableData dataWithLength:513]:sample32(i==4?@"bad":i==0?@"4.1":@"4.0")];
+        [u URLSession:s dataTask:t didReceiveData:i==3?[NSMutableData dataWithLength:513]:sample32(i==4?@"bad":i==0?@"4.2":@"4.1")];
         [u URLSession:s task:t didCompleteWithError:i==5?[NSError errorWithDomain:NSURLErrorDomain code:-1009 userInfo:nil]:nil];
         assert(u.available==(i<6));
         assert([u.prefs boolForKey:@"CheckFailed32"]==(i>0&&i<6));[t cancel];

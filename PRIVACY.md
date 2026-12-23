@@ -1,10 +1,12 @@
 # MacQueue privacy policy
 
-4.0 Public Beta · Effective December 19, 2026 · 简体中文见下方
+4.1 Public Beta · Effective December 22, 2026 · 简体中文见下方
 
 MacQueue runs on your Mac. A fresh install has no account, telemetry, analytics SDK, automatic update traffic or report upload destination. The project maintainers receive no automatic usage or diagnostic reports. This policy describes the MacQueue app. Your operating system, agent clients and websites have their own data practices.
 
 ## Local processing
+
+- MacQueue overwrites lifecycle-v41.json on launch and orderly exit even if Local stats is off. The file contains a format version, a state code and one timestamp. Setup checks compare the installed helper with the bundled copy and read the hook settings of configured clients locally. Checks run at launch, after waking, about once per minute and on demand. They do not execute client hooks. The exit marker and check results are excluded from report sync.
 
 - With Resources and Local stats enabled, review-v40.json holds local replay samples, daily counters and comparison windows. Each event covers up to 60 seconds before and 120 seconds after a trigger. Replays hold times, numeric resource readings, category codes, queue counts and the largest inferred task class. No task names, process IDs or call identifiers are in this file. The app retains up to 12 events and 1024 comparison windows from the last seven days while recording. Clear replays removes snapshots and comparisons. Existing daily counters remain. Pausing recording or quitting does not delete stored files.
 - Foreground protection is off by default. When enabled it compares the frontmost application bundle ID locally to a built-in list. Only the category can appear in local replays. No window title, screen content, audio or camera is read. The optional timer ends at quit.
@@ -28,7 +30,7 @@ Turn off daily checks in Settings → About. To remove local data, let the queue
 
 # MacQueue 隐私政策
 
-4.0 公开测试版 · 2026 年 12 月 19 日起生效
+4.1 公开测试版 · 2026 年 12 月 22 日起生效
 
 开启资源监测和运行记录后，review-v40.json 保存本机压力片段、每日计数和对照区间。每段最多覆盖事件前 60 秒和后 120 秒，包含时间、数值读数、分组、队列和最大匹配任务的类型。无任务名称、进程号或调用标识。记录期间只保留近七天最多 12 个事件和 1024 个对照区间。「清除回放」移除片段与对照，保留每日计数。暂停或退出不会删除旧文件。
 
@@ -37,6 +39,8 @@ Turn off daily checks in Settings → About. To remove local data, let the queue
 新安装默认离线运行，无需注册，不含遥测或分析 SDK，没有报告上传目标。维护者不会自动收到使用情况或诊断数据。系统、客户端和网站有各自的数据处理方式。
 
 ## 本机处理
+
+- 每次启动和正常退出时，即使关闭本地统计，MacQueue 也会覆盖 lifecycle-v41.json。文件仅有格式版本、状态码和一个时间戳。启动、唤醒、运行期间约每分钟及手动检查时，会在本机比对助手脚本并读取已配置客户端的钩子配置。检查不会执行客户端钩子。退出记录和检查结果均不进入报告同步。
 
 - 资源监测读取进程名、进程关系和编号、CPU、内存及活动计数。接入的客户端会将工具回调交给本机脚本处理。命令、工作环境和会话信息用于任务分类与进程匹配。
 - 任务缓存可含进程号、时间、数字别名、会话末尾片段、受限的 Python 文件名和带密钥摘要。学习样本保存在本机。报告不记录完整命令、输出、提示词、代码或项目路径。
